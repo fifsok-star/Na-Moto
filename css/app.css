@@ -690,3 +690,11 @@ label.vis-card.private:has(input:checked)::after { background: var(--priv); }
 .sc-tlabel { position: absolute; left: 18px; top: -34px; white-space: nowrap; background: #FF7A1A; color: #160A00; font: 700 12px Inter, sans-serif;
   padding: 3px 9px; border-radius: 999px; box-shadow: 0 3px 10px #0008; }
 @media (min-width: 900px) { .sc-pinmark { left: -20px; top: -54px; width: 40px; height: 54px; } .sc-tlabel { font-size: 14px; left: 24px; top: -46px; } .sc-ring { left: -24px; top: -24px; width: 48px; height: 48px; } }
+
+/* ---------- kreator kasku ---------- */
+.hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.hm-opt { border: 2px solid var(--line); background: var(--bg2); border-radius: 14px; padding: 4px 2px 4px; cursor: pointer; color: var(--muted);
+  font: 600 10.5px Inter, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hm-opt svg { width: 52px; height: 52px; }
+.hm-opt.on { border-color: var(--accent); color: var(--text); background: #FF7A1A14; }
+#av-body .vis-label { margin: 12px 0 6px; }

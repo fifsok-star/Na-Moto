@@ -1,5 +1,6 @@
 // Awatary: gotowe wzory (kaski, motocykle) albo własne zdjęcie (zmniejszone do 256×256)
 import { esc } from './ui.js';
+import { helmetSvg, parseHelmet } from './helmets.js';
 
 const HELMETS = [
   { id: 'h-orange', a: '#FF7A1A', b: '#FFB547', deco: 'stripe' },
@@ -58,6 +59,7 @@ const COLORS = ['#FF7A1A', '#FFB547', '#4FC3F7', '#81C784', '#CE93D8', '#F48FB1'
 export function avatarHtml(name, id = '', avatar = null, size = 30) {
   const st = `width:${size}px;height:${size}px`;
   if (avatar?.startsWith('data:image/')) return `<img class="avatar" style="${st}" src="${esc(avatar)}" alt="">`;
+  if (avatar?.startsWith('helmet:')) return `<span class="avatar svg" style="${st}">${helmetSvg(parseHelmet(avatar))}</span>`;
   if (avatar?.startsWith('preset:')) {
     const p = PRESETS.find((x) => x.id === avatar.slice(7));
     if (p) return `<span class="avatar svg" style="${st}">${p.svg}</span>`;

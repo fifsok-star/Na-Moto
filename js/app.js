@@ -1,7 +1,8 @@
 // Na Moto – główny plik: logowanie, nawigacja, zapisane trasy, admin, profil
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
 import { initAuthUi, passwordProblems } from './authui.js';
-import { PRESETS, avatarHtml, photoToAvatar } from './avatars.js';
+import { avatarHtml, photoToAvatar } from './avatars.js';
+import { HELMET_TYPES, PATTERNS, VISORS, HELMET_COLORS, helmetSvg, parseHelmet, helmetCode, randomHelmet } from './helmets.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute, editRideRoute } from './planner.js';
 import { initRides, loadRides, openRide, openInviteById, closeRide, askConfirm } from './rides.js';
@@ -105,29 +106,53 @@ function renderMyAvatar() {
 }
 
 async function pickAvatar(first = false) {
-  let chosen = S.profile?.avatar || null;
-  const grid = PRESETS.map((p) => `<button type="button" class="av-opt ${chosen === 'preset:' + p.id ? 'on' : ''}" data-av="preset:${p.id}">${p.svg}</button>`).join('');
-  const res = await modal(`<h3>${first ? '👋 Witaj! Wybierz awatar' : 'Twój awatar'}</h3>
-    <div class="av-preview" id="av-prev">${avatarHtml(S.profile.display_name, S.profile.id, chosen, 96)}</div>
-    <label class="btn block" style="flex-direction:row;color:var(--text)">📷 Zdjęcie z galerii lub aparatu
-      <input type="file" accept="image/*" id="av-file" hidden></label>
-    <p class="small muted" style="margin:10px 0 0">…albo wybierz gotowy:</p>
-    <div class="av-grid">${grid}</div>
+  const cur = S.profile?.avatar || null;
+  let chosen = cur;
+  let h = cur?.startsWith('helmet:') ? parseHelmet(cur) : randomHelmet();
+  if (!cur || !cur.startsWith('data:')) chosen = helmetCode(h);
+  const sw = (key, sel) => HELMET_COLORS.map((c) => `<button type="button" class="sw ${sel.toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-${key}="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')
+    + `<label class="sw custom" title="Własny kolor">🎨<input type="color" data-${key}-custom value="${sel}"></label>`;
+  const body = () => `
+    <div class="av-preview" id="av-prev">${avatarHtml(S.profile.display_name, S.profile.id, chosen, 110)}</div>
+    <div class="row" style="justify-content:center;gap:8px;margin-bottom:6px">
+      <label class="btn sm" style="flex-direction:row;color:var(--text)">📷 Własne zdjęcie<input type="file" accept="image/*" id="av-file" hidden></label>
+      <button type="button" class="btn sm" id="av-rand">🎲 Losuj kask</button>
+    </div>
+    <div class="vis-label">Typ kasku</div>
+    <div class="hm-grid">${Object.entries(HELMET_TYPES).map(([k, v]) => `<button type="button" class="hm-opt ${h.type === k ? 'on' : ''}" data-ht="${k}">${helmetSvg({ ...h, type: k })}<span>${v}</span></button>`).join('')}</div>
+    <div class="vis-label">Kolor kasku</div><div class="swatches">${sw('hc', h.color)}</div>
+    <div class="vis-label">Kolor dodatków i wzoru</div><div class="swatches">${sw('ha', h.accent)}</div>
+    <div class="vis-label">Wzór</div>
+    <div class="hm-grid">${Object.entries(PATTERNS).map(([k, v]) => `<button type="button" class="hm-opt ${h.pattern === k ? 'on' : ''}" data-hp="${k}">${helmetSvg({ ...h, pattern: k })}<span>${v}</span></button>`).join('')}</div>
+    <div class="vis-label">Szyba</div>
+    <div class="chips">${Object.entries(VISORS).map(([k, v]) => `<button type="button" class="${h.visor === k ? 'on' : ''}" data-hv="${k}">${v}</button>`).join('')}</div>`;
+  const res = await modal(`<h3>${first ? '👋 Witaj! Wybierz swój kask' : 'Twój awatar'}</h3><div id="av-body">${body()}</div>
     <div class="modal-actions"><button class="btn" data-result="">${first ? 'Później' : 'Anuluj'}</button><button class="btn primary" data-result="save">Zapisz</button></div>`,
   {
-    onOpen: (body) => {
-      const prev = () => { $('#av-prev', body).innerHTML = avatarHtml(S.profile.display_name, S.profile.id, chosen, 96); };
-      $$('.av-opt', body).forEach((b) => b.addEventListener('click', () => {
-        chosen = b.dataset.av;
-        $$('.av-opt', body).forEach((x) => x.classList.toggle('on', x === b));
-        prev();
-      }));
-      $('#av-file', body).addEventListener('change', async (ev) => {
-        try {
-          chosen = await photoToAvatar(ev.target.files[0]);
-          $$('.av-opt', body).forEach((x) => x.classList.remove('on'));
-          prev();
-        } catch (err) { toast(errMsg(err), true); }
+    onOpen: (root) => {
+      const box = $('#av-body', root);
+      const redraw = () => { const y = root.scrollTop; box.innerHTML = body(); root.scrollTop = y; };
+      const setH = (k, v) => { h = { ...h, [k]: v }; chosen = helmetCode(h); redraw(); };
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ht],[data-hp],[data-hv],[data-hc],[data-ha],#av-rand');
+        if (!b) return;
+        if (b.id === 'av-rand') { h = randomHelmet(); chosen = helmetCode(h); redraw(); return; }
+        if (b.dataset.ht) setH('type', b.dataset.ht);
+        else if (b.dataset.hp) setH('pattern', b.dataset.hp);
+        else if (b.dataset.hv) setH('visor', b.dataset.hv);
+        else if (b.dataset.hc) setH('color', b.dataset.hc);
+        else if (b.dataset.ha) setH('accent', b.dataset.ha);
+      });
+      box.addEventListener('input', (e) => {
+        if (e.target.matches('[data-hc-custom]')) { h.color = e.target.value; chosen = helmetCode(h); $('#av-prev', box).innerHTML = avatarHtml(S.profile.display_name, S.profile.id, chosen, 110); }
+        if (e.target.matches('[data-ha-custom]')) { h.accent = e.target.value; chosen = helmetCode(h); $('#av-prev', box).innerHTML = avatarHtml(S.profile.display_name, S.profile.id, chosen, 110); }
+      });
+      box.addEventListener('change', async (e) => {
+        if (e.target.matches('input[type=color]')) redraw();
+        if (e.target.id === 'av-file') {
+          try { chosen = await photoToAvatar(e.target.files[0]); $('#av-prev', box).innerHTML = avatarHtml(S.profile.display_name, S.profile.id, chosen, 110); toast('Zdjęcie gotowe – kliknij Zapisz'); }
+          catch (err) { toast(errMsg(err), true); }
+        }
       });
     },
   });
