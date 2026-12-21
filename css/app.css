@@ -323,3 +323,13 @@ label.switch input:checked { background: var(--accent); }
 label.switch input:checked::after { transform: translateX(18px); }
 select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+/* maskotka pochyla się na boki jak w zakrętach, gdy wpisujesz hasło */
+.mascot svg { transform-origin: 50% 98%; transition: transform .35s ease-out; }
+.mascot.lean svg { animation: lean 1.1s ease-in-out infinite; }
+@keyframes lean {
+  0%   { transform: rotate(-13deg); }
+  50%  { transform: rotate(13deg); }
+  100% { transform: rotate(-13deg); }
+}
+@media (prefers-reduced-motion: reduce) { .mascot.lean svg { animation: none; } }
