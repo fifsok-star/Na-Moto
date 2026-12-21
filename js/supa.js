@@ -124,6 +124,39 @@ export async function deleteRide(id) {
   if (error) throw error;
 }
 
+// ---------- Zaproszenia ----------
+export async function joinByCode(code) {
+  const { data, error } = await sb.rpc('join_by_code', { code });
+  if (error) throw error;
+  return data;
+}
+export async function inviteUsers(rideId, userIds, uid) {
+  if (!userIds.length) return;
+  const { error } = await sb.from('ride_invites').upsert(userIds.map((u) => ({ ride_id: rideId, user_id: u, invited_by: uid })), { onConflict: 'ride_id,user_id', ignoreDuplicates: true });
+  if (error) throw error;
+}
+export async function rideInvites(rideId) {
+  const { data, error } = await sb.from('ride_invites').select('user_id').eq('ride_id', rideId);
+  if (error) throw error;
+  return data.map((x) => x.user_id);
+}
+export async function myInvites(uid) {
+  const { data, error } = await sb.from('ride_invites')
+    .select('ride_id, created_at, invited_by, inviter:profiles!ride_invites_invited_by_fkey(display_name,avatar), ride:rides(id,title,depart_at,meet_name,organizer)')
+    .eq('user_id', uid).neq('invited_by', uid).order('created_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  return data;
+}
+export async function approvedUsers() {
+  const { data, error } = await sb.from('profiles').select('id, display_name, bike, avatar').eq('status', 'approved').order('display_name');
+  if (error) throw error;
+  return data;
+}
+export async function updateRide(id, fields) {
+  const { error } = await sb.from('rides').update(fields).eq('id', id);
+  if (error) throw error;
+}
+
 // ---------- Dzwonek ----------
 export async function myRidesFull(uid) {
   const { data: mine, error } = await sb.from('ride_participants').select('ride_id').eq('user_id', uid);

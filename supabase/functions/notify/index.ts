@@ -39,6 +39,14 @@ async function build(table: string, id: string) {
     const to = (await members(ride)).filter((u) => u !== user);
     return { kind: "joins", to, title: `👥 ${r.title}`, body: `${await name(user)} dołącza do przejazdu`, url: `#ride=${ride}`, tag: `ride-${ride}` };
   }
+  if (table === "ride_invites") {
+    const [ride, user] = id.split(":");
+    const { data: i } = await sb.from("ride_invites").select("invited_by").eq("ride_id", ride).eq("user_id", user).single();
+    if (!i || i.invited_by === user) return null;
+    const { data: r } = await sb.from("rides").select("title, meet_name").eq("id", ride).single();
+    if (!r) return null;
+    return { kind: "invites", to: [user], title: `📨 Zaproszenie: ${r.title}`, body: `${await name(i.invited_by)} zaprasza Cię na przejazd · ${r.meet_name}`, url: `#ride=${ride}`, tag: `ride-${ride}` };
+  }
   if (table === "profiles") {
     const to = ((await sb.from("profiles").select("id").eq("is_admin", true).eq("status", "approved")).data ?? []).map((p) => p.id);
     return { kind: "admin", to, title: "🛡️ Nowe konto do zatwierdzenia", body: `${await name(id)} czeka na akceptację`, url: "#admin", tag: "admin" };

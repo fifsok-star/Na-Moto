@@ -459,3 +459,17 @@ button.link.center { align-self: center; }
 
 .sheet-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -2px 0 10px; }
 .sheet-top .icon-btn { width: 34px; height: 34px; font-size: 15px; }
+
+/* ---------- zaproszenia i widoczność ---------- */
+.vis-opts { display: flex; flex-direction: column; gap: 8px; }
+label.vis { flex-direction: row; align-items: flex-start; gap: 10px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--text); cursor: pointer; }
+label.vis input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+label.vis small { display: block; color: var(--muted); font-weight: 400; }
+label.vis:has(input:checked) { border-color: var(--accent); background: #FF7A1A12; }
+.inv-list { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
+label.inv-user { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--text); cursor: pointer; }
+label.inv-user:last-child { border-bottom: 0; }
+label.inv-user > span:nth-child(2) { flex: 1; }
+label.inv-user small { display: block; color: var(--muted); font-weight: 400; }
+label.inv-user input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+#inv-link { font-size: 13px; }

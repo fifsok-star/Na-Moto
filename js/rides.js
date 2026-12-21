@@ -1,6 +1,6 @@
 // Wspólne przejazdy: lista, szczegóły, dołączanie, chat na żywo
 /* global L */
-import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox } from './ui.js';
+import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
@@ -37,7 +37,7 @@ export async function loadRides() {
       const joined = r.ride_participants?.some((p) => p.user_id === uid);
       const full = r.max_riders && n >= r.max_riders;
       const past = d < new Date();
-      const tag = past ? '<span class="tag past">trwa / minął</span>' : joined ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">brak miejsc</span>' : '';
+      const tag = (r.visibility === 'link' ? '<span class="tag past">🔒 prywatny</span> ' : '') + (past ? '<span class="tag past">trwa / minął</span>' : joined ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">brak miejsc</span>' : '');
       return `<div class="ride-card" data-id="${r.id}">
         <div class="date"><b>${d.getDate()}</b><span>${d.toLocaleString('pl-PL', { month: 'short' })}</span><span>${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
         <div class="body">
@@ -117,7 +117,9 @@ function renderRide() {
         <a class="btn sm" target="_blank" rel="noopener" href="${googleNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Google</a>
         <a class="btn sm" target="_blank" rel="noopener" href="${mapyNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Mapy.com</a>
       </div>
-      <div class="muted small">Organizator: ${esc(r.organizer_profile?.display_name || '?')}</div>
+      <div class="muted small">Organizator: ${esc(r.organizer_profile?.display_name || '?')} · ${r.visibility === 'link' ? '🔒 prywatny (link / zaproszenie)' : '🌍 publiczny'}</div>
+      ${member ? '<button class="btn primary" id="ride-invite">📨 Zaproś znajomych</button>' : ''}
+      ${organizer ? `<label class="switch"><span>🔒 Prywatny – tylko z linkiem lub zaproszeniem</span><input type="checkbox" id="ride-private" ${r.visibility === 'link' ? 'checked' : ''}></label>` : ''}
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
     ${route ? `<div class="stats">
@@ -157,6 +159,12 @@ function renderRide() {
   } else R.map.setView([r.meet_lat, r.meet_lon], 12);
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
+  $('#ride-invite')?.addEventListener('click', () => openInvite(r));
+  $('#ride-private')?.addEventListener('change', async (e) => {
+    const v = e.target.checked ? 'link' : 'public';
+    try { await api.updateRide(r.id, { visibility: v }); r.visibility = v; renderRide(); toast(v === 'link' ? '🔒 Przejazd jest teraz prywatny' : '🌍 Przejazd jest teraz publiczny'); }
+    catch (err) { e.target.checked = !e.target.checked; toast(errMsg(err), true); }
+  });
   $('#ride-gpx')?.addEventListener('click', () => shareOrDownloadGpx(r.title, toGpx(r.title, routeObj, stops.slice(1, route.kind === 'ab' ? -1 : undefined), route.pois || [])));
   $('#ride-join')?.addEventListener('click', async () => {
     try { await api.joinRide(r.id, uid); toast('Jedziesz! Chat jest już dostępny.'); R.ride = await api.getRide(r.id); renderRide(); setTab('chat'); }
@@ -241,4 +249,65 @@ async function sendChat(e) {
   input.value = '';
   try { await api.sendMessage(R.ride.id, R.ctx.user.id, body); }
   catch (err) { input.value = body; toast(errMsg(err), true); }
+}
+
+// ---------------- Zaproszenia ----------------
+export function inviteLink(ride) {
+  return `${location.origin}${location.pathname}#join=${ride.invite_code}`;
+}
+
+export async function openInvite(ride) {
+  const uid = R.ctx.user.id;
+  const link = inviteLink(ride);
+  const when = fmtDate(ride.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const text = `🏍️ Jedziesz z nami? „${ride.title}” – ${when}, zbiórka: ${ride.meet_name}. Dołącz w Na Moto:`;
+  let users = [], invited = [], members = [];
+  try {
+    [users, invited] = await Promise.all([api.approvedUsers(), api.rideInvites(ride.id)]);
+    members = (ride.ride_participants || []).map((p) => p.user_id);
+  } catch { /* lista osób opcjonalna */ }
+  const others = users.filter((u) => u.id !== uid && !members.includes(u.id));
+  const picked = new Set();
+  const res = await modal(`<h3>📨 Zaproś na przejazd</h3>
+    <p class="small muted" style="margin:-6px 0 10px">${ride.visibility === 'link'
+      ? '🔒 Przejazd prywatny – zobaczą go tylko osoby z tym linkiem albo zaproszone niżej.'
+      : '🌍 Przejazd publiczny – widzą go wszyscy w aplikacji. Link przyda się, żeby zaprosić kogoś spoza listy.'}</p>
+    <label>Link do przejazdu<div class="row"><input id="inv-link" readonly value="${esc(link)}"><button type="button" class="btn sm" id="inv-copy">Kopiuj</button></div></label>
+    <div class="row wrap" style="margin:10px 0 4px">
+      <button type="button" class="btn sm primary" id="inv-share">📤 Udostępnij…</button>
+      <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + link)}">WhatsApp</a>
+      <a class="btn sm" href="sms:?&body=${encodeURIComponent(text + ' ' + link)}">SMS</a>
+      <a class="btn sm" href="mailto:?subject=${encodeURIComponent('Zaproszenie: ' + ride.title)}&body=${encodeURIComponent(text + '\n' + link)}">E-mail</a>
+    </div>
+    <p class="small muted">Kto nie ma jeszcze konta, założy je z linku – po zatwierdzeniu przez admina od razu trafi do tego przejazdu.</p>
+    ${others.length ? `<div class="section-title" style="margin-top:12px">👥 Zaproś z aplikacji</div>
+      <div class="inv-list">${others.map((u) => `<label class="inv-user ${invited.includes(u.id) ? 'done' : ''}">
+        ${avatarHtml(u.display_name, u.id, u.avatar, 34)}<span><b>${esc(u.display_name)}</b>${u.bike ? `<small>${esc(u.bike)}</small>` : ''}</span>
+        ${invited.includes(u.id) ? '<span class="tag">zaproszony</span>' : `<input type="checkbox" data-u="${u.id}">`}</label>`).join('')}</div>` : ''}
+    <div class="modal-actions"><button class="btn" data-result="">Zamknij</button>${others.some((u) => !invited.includes(u.id)) ? '<button class="btn primary" data-result="send" id="inv-send" disabled>Wyślij zaproszenia</button>' : ''}</div>`,
+  {
+    onOpen: (body) => {
+      $('#inv-copy', body).addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(link); toast('Link skopiowany 📋'); }
+        catch { $('#inv-link', body).select(); document.execCommand('copy'); toast('Link skopiowany 📋'); }
+      });
+      $('#inv-share', body).addEventListener('click', async () => {
+        if (navigator.share) { try { await navigator.share({ title: ride.title, text, url: link }); } catch { /* anulowano */ } }
+        else { try { await navigator.clipboard.writeText(text + ' ' + link); toast('Skopiowano zaproszenie – wklej je znajomym'); } catch { /* brak */ } }
+      });
+      $$('[data-u]', body).forEach((c) => c.addEventListener('change', () => {
+        if (c.checked) picked.add(c.dataset.u); else picked.delete(c.dataset.u);
+        const b = $('#inv-send', body); if (b) { b.disabled = !picked.size; b.textContent = picked.size ? `Wyślij zaproszenia (${picked.size})` : 'Wyślij zaproszenia'; }
+      }));
+    },
+  });
+  if (res === 'send' && picked.size) {
+    try { await api.inviteUsers(ride.id, [...picked], uid); toast(`Wysłano ${picked.size} ${picked.size === 1 ? 'zaproszenie' : 'zaproszenia'} 📨`); }
+    catch (e) { toast(errMsg(e), true); }
+  }
+}
+
+export async function openInviteById(id) {
+  try { const r = R.ride?.id === id ? R.ride : await api.getRide(id); await openInvite(r); }
+  catch (e) { toast(errMsg(e), true); }
 }

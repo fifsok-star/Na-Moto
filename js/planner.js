@@ -748,6 +748,10 @@ async function makeRide() {
       <label>Data i godzina wyjazdu<input type="datetime-local" name="depart" required value="${nextSaturday()}"></label>
       <label>Opis (tempo, przerwy, co zabrać)<textarea name="desc" maxlength="2000" placeholder="np. Spokojne tempo, przerwa na kawę w połowie"></textarea></label>
       <label>Limit osób (puste = bez limitu)<input type="number" name="max" min="2" max="100" inputmode="numeric"></label>
+      <div class="vis-opts">
+        <label class="vis"><input type="radio" name="vis" value="public" checked><span><b>🌍 Publiczny</b><small>Widzą go wszyscy w aplikacji i mogą dołączyć</small></span></label>
+        <label class="vis"><input type="radio" name="vis" value="link"><span><b>🔒 Prywatny</b><small>Tylko osoby z linkiem lub zaproszone przez Ciebie</small></span></label>
+      </div>
     </form>
     <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" data-result="ok" id="ride-ok">Opublikuj</button></div>`,
   {
@@ -792,9 +796,11 @@ async function makeRide() {
       meet_lat: meet.lat, meet_lon: meet.lon,
       depart_at: depart.toISOString(),
       max_riders: fd.get('max') ? +fd.get('max') : null,
+      visibility: fd.get('vis') === 'link' ? 'link' : 'public',
     });
-    toast('Przejazd opublikowany – chat gotowy!');
-    P.ctx.openRide(ride.id, 'chat');
+    toast(ride.visibility === 'link' ? '🔒 Prywatny przejazd gotowy – zaproś znajomych' : 'Przejazd opublikowany – chat gotowy!');
+    await P.ctx.openRide(ride.id, 'chat');
+    if (ride.visibility === 'link') P.ctx.openInvite(ride.id);
   } catch (e) { toast(errMsg(e), true); }
 }
 

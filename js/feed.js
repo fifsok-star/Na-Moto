@@ -54,6 +54,7 @@ export function initFeed(ctx) {
   api.sb.channel('feed-live')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, soon)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ride_participants' }, soon)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ride_invites' }, soon)
     .subscribe();
 }
 
@@ -66,10 +67,11 @@ export async function refresh() {
     F.rides = rides;
     const myIds = mine.map((r) => r.id);
     const orgIds = mine.filter((r) => r.organizer === uid).map((r) => r.id);
-    const [msgs, joins, pending] = await Promise.all([
+    const [msgs, joins, pending, invites] = await Promise.all([
       api.recentMessages(myIds),
       api.recentJoins(orgIds),
       F.ctx.profile.is_admin ? api.listUsers().then((u) => u.filter((x) => x.status === 'pending')) : [],
+      api.myInvites(uid).catch(() => []),
     ]);
     const title = Object.fromEntries([...rides, ...mine].map((r) => [r.id, r.title]));
     const items = [];
@@ -88,6 +90,11 @@ export async function refresh() {
       t: j.joined_at, icon: '👥', who: j.profile?.display_name, id: j.user_id, av: j.profile?.avatar,
       text: `<b>${esc(j.profile?.display_name || 'Ktoś')}</b> dołącza do „${esc(title[j.ride_id] || 'przejazd')}”`,
       sub: '', go: { ride: j.ride_id },
+    }));
+    invites.filter((i) => i.ride && !myIds.includes(i.ride_id)).forEach((i) => items.push({
+      t: i.created_at, icon: '📨', who: i.inviter?.display_name, id: i.invited_by, av: i.inviter?.avatar,
+      text: `<b>${esc(i.inviter?.display_name || 'Ktoś')}</b> zaprasza Cię na <b>${esc(i.ride.title)}</b>`,
+      sub: `${fmtDate(i.ride.depart_at)} · ${esc(i.ride.meet_name)}`, go: { ride: i.ride_id },
     }));
     pending.forEach((p) => items.push({
       t: p.created_at, icon: '🛡️', who: p.display_name, id: p.id, av: p.avatar,
@@ -176,7 +183,7 @@ function renderPanel() {
         <span class="fi-tx"><b>${esc(r.title)}</b>
           <small>${fmtDate(r.depart_at, { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(r.meet_name)}</small>
           <em>${r.route ? `${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)} · ` : ''}👥 ${n}${r.max_riders ? '/' + r.max_riders : ''}</em></span>
-        ${member ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">pełny</span>' : `<button class="btn sm primary" data-join="${r.id}">Dołącz</button>`}
+        ${r.visibility === 'link' ? '<span title="prywatny">🔒</span>' : ''}${member ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">pełny</span>' : `<button class="btn sm primary" data-join="${r.id}">Dołącz</button>`}
       </div>`;
     }).join('') : '<div class="empty"><span class="ico">🏍️</span>Brak zaplanowanych przejazdów.</div>';
     $$('.feed-item', body).forEach((b) => b.addEventListener('click', async (e) => {
@@ -207,7 +214,7 @@ async function join(rideId) {
 function checkNewRide(rides) {
   const seen = lsGet('ridesanim', new Date().toISOString());
   const uid = F.ctx.user.id;
-  const fresh = rides.filter((r) => r.organizer !== uid && r.created_at > seen && !r.ride_participants?.some((p) => p.user_id === uid));
+  const fresh = rides.filter((r) => r.organizer !== uid && r.visibility !== 'link' && r.created_at > seen && !r.ride_participants?.some((p) => p.user_id === uid));
   if (!fresh.length || document.visibilityState !== 'visible' || $('#ride-intro')) return;
   lsSet('ridesanim', rides.reduce((m, r) => (r.created_at > m ? r.created_at : m), seen));
   const r = fresh.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];

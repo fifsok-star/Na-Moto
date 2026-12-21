@@ -4,7 +4,7 @@ import { initAuthUi, passwordProblems } from './authui.js';
 import { PRESETS, avatarHtml, photoToAvatar } from './avatars.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute } from './planner.js';
-import { initRides, loadRides, openRide } from './rides.js';
+import { initRides, loadRides, openRide, openInviteById } from './rides.js';
 import { initSettings, refreshPush, refreshLocation } from './settings.js';
 import { initFeed, refresh as refreshFeed } from './feed.js';
 import { showInstallGuide, isStandalone } from './install.js';
@@ -143,6 +143,9 @@ function maybeAskAvatar() {
   if (!asked || S.justRegistered) { S.justRegistered = false; setTimeout(() => pickAvatar(true), 400); }
 }
 
+// Link z zaproszeniem zapamiętujemy, zanim ktoś się zaloguje lub założy konto
+(() => { const m = location.hash.match(/join=([0-9a-f]{8,40})/); if (m) { try { localStorage.setItem('nm_join_code', m[1]); } catch { /* brak */ } } })();
+
 // ---------------- Start ----------------
 async function boot() {
   if (!api.configured) {
@@ -172,7 +175,7 @@ function startApp() {
   $('#app').hidden = false;
   if (S.started) return;
   S.started = true;
-  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), goView: (v) => go(v) };
+  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v) };
   initSettings(ctx);
   initPlanner(ctx);
   initFeed(ctx);
@@ -203,8 +206,21 @@ function startApp() {
   });
 }
 
+async function joinFromCode(code) {
+  try { localStorage.removeItem('nm_join_code'); } catch { /* brak */ }
+  try {
+    const rideId = await api.joinByCode(code);
+    go('rides');
+    await openRide(rideId, 'info');
+    toast('📨 Masz zaproszenie – kliknij „Dołączam!”, żeby jechać');
+  } catch (e) { toast(errMsg(e), true, 6000); }
+}
+
 function handleHash() {
   const h = location.hash;
+  const j = h.match(/join=([0-9a-f]{8,40})/);
+  if (j) { history.replaceState(null, '', location.pathname); joinFromCode(j[1]); return; }
+  try { const pending = localStorage.getItem('nm_join_code'); if (pending) { joinFromCode(pending); return; } } catch { /* brak */ }
   const m = h.match(/ride=([0-9a-f-]{36})/);
   if (m) {
     go('rides');
