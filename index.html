@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Na Moto – kręte trasy motocyklowe</title>
   <meta name="description" content="Planowanie krętych tras motocyklowych i wspólne przejazdy ze znajomymi.">
-  <meta name="theme-color" content="#0E1014">
+  <meta name="theme-color" content="#0B0C0F">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,15 +24,17 @@
       var t = localStorage.getItem('nm_theme') || 'dark';
       var d = t === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
       document.documentElement.dataset.theme = d;
-      document.querySelector('meta[name=theme-color]').content = d === 'light' ? '#EEF0F4' : '#0E1014';
+      document.querySelector('meta[name=theme-color]').content = d === 'light' ? '#F1F2F5' : '#0B0C0F';
+      var a = localStorage.getItem('nm_accent'); if (/^#[0-9a-f]{6}$/i.test(a || '')) document.documentElement.style.setProperty('--accent', a);
     } catch (e) {}
   </script>
 </head>
 <body>
+<!--SPRITE--><!-- Ikony: Lucide (ISC) --><svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /> <path d="M17 20V4" /> <path d="m3 8 4-4 4 4" /> <path d="M7 4v16" /></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol><symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" /></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></symbol><symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /> <path d="M12 17h.01" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9" /></symbol><symbol id="i-cloud-drizzle" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M8 19v1" /> <path d="M8 14v1" /> <path d="M16 19v1" /> <path d="M16 14v1" /> <path d="M12 21v1" /> <path d="M12 16v1" /></symbol><symbol id="i-cloud-fog" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M16 17H7" /> <path d="M17 21H9" /></symbol><symbol id="i-cloud-hail" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M16 14v2" /> <path d="M8 14v2" /> <path d="M16 20h.01" /> <path d="M8 20h.01" /> <path d="M12 16v2" /> <path d="M12 22h.01" /></symbol><symbol id="i-cloud-lightning" viewBox="0 0 24 24"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" /> <path d="m13 12-3 5h4l-3 5" /></symbol><symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M16 14v6" /> <path d="M8 14v6" /> <path d="M12 16v6" /></symbol><symbol id="i-cloud-snow" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /> <path d="M8 15h.01" /> <path d="M8 19h.01" /> <path d="M12 17h.01" /> <path d="M12 21h.01" /> <path d="M16 15h.01" /> <path d="M16 19h.01" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-dices" viewBox="0 0 24 24"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol><symbol id="i-ellipsis-vertical" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /> <circle cx="12" cy="5" r="1" /> <circle cx="12" cy="19" r="1" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" /> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /> <path d="m2 2 20 20" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol><symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14" /> <path d="M5 2h14" /> <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /> <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol><symbol id="i-image-down" viewBox="0 0 24 24"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21" /> <path d="m14 19 3 3v-5.5" /> <path d="m17 22 3-3" /> <circle cx="9" cy="9" r="2" /></symbol><symbol id="i-laptop" viewBox="0 0 24 24"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z" /> <path d="M20.054 15.987H3.946" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-locate-fixed" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12" /> <line x1="19" x2="22" y1="12" y2="12" /> <line x1="12" x2="12" y1="2" y2="5" /> <line x1="12" x2="12" y1="19" y2="22" /> <circle cx="12" cy="12" r="7" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-map-pinned" viewBox="0 0 24 24"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" /> <path d="M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197" /> <circle cx="12" cy="8" r="2" /></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /> <path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /> <path d="M8 6v8" /></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-motorbike" viewBox="0 0 24 24"><path d="m18 14-1-3" /> <path d="m3 9 6 2a2 2 0 0 1 2-2h2a2 2 0 0 1 1.99 1.81" /> <path d="M8 17h3a1 1 0 0 0 1-1 6 6 0 0 1 6-6 1 1 0 0 0 1-1v-.75A5 5 0 0 0 17 5" /> <circle cx="19" cy="17" r="3" /> <circle cx="5" cy="17" r="3" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-octagon-x" viewBox="0 0 24 24"><path d="m15 9-6 6" /> <path d="M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z" /> <path d="m9 9 6 6" /></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478" /> <path d="M19.075 4.933a10 10 0 0 1 0 14.134" /> <path d="M4.925 19.067a10 10 0 0 1 0-14.134" /> <path d="M7.753 16.239a6 6 0 0 1 0-8.478" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4" /> <path d="M3 11v-1a4 4 0 0 1 4-4h14" /> <path d="m7 22-4-4 4-4" /> <path d="M21 13v1a4 4 0 0 1-4 4H3" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-send-horizontal" viewBox="0 0 24 24"><path d="M22 12H6" /> <path d="M3.1 5.43a1 1 0 0 1 1.28-1.35l17 7a1 1 0 0 1 0 1.84l-17 7a1 1 0 0 1-1.28-1.35l2.5-5.28a3 3 0 0 0 0-2.58z" /></symbol><symbol id="i-settings-2" viewBox="0 0 24 24"><path d="M14 17H5" /> <path d="M19 7h-9" /> <circle cx="17" cy="17" r="3" /> <circle cx="7" cy="7" r="3" /></symbol><symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13" /> <path d="m16 6-4-4-4 4" /> <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></symbol><symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /> <circle cx="6" cy="12" r="3" /> <circle cx="18" cy="19" r="3" /> <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /> <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-square-pen" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /> <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" /></symbol><symbol id="i-square-plus" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M8 12h8" /> <path d="M12 8v8" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-sunset" viewBox="0 0 24 24"><path d="M12 9V3" /> <path d="m15 6-3 3-3-3" /> <path d="M16 17a4 4 0 0 0-8 0" /> <path d="m19.07 9.93-1.41 1.41" /> <path d="M2 17h2" /> <path d="M20 17h2" /> <path d="M22 21H2" /> <path d="m4.93 9.93 1.41 1.41" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /> <path d="m16.5 14.5 5-5" /> <path d="m16.5 9.5 5 5" /></symbol><symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /> <path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /> <path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol></svg><!--/SPRITE-->
 
 <!-- ============ EKRAN LOGOWANIA ============ -->
 <section id="auth" class="screen" hidden>
-  <div class="auth-hero"><img src="img/hero.svg" alt=""><button class="theme-quick" type="button" aria-label="Tryb jasny/ciemny">🌙</button></div>
+  <div class="auth-hero"><img src="img/hero.svg" alt=""><button class="theme-quick" type="button" aria-label="Tryb jasny/ciemny"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button></div>
   <div class="auth-card">
     <div class="mascot" id="mascot" aria-hidden="true">
       <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
@@ -100,21 +102,21 @@
 
     <form id="login-form" class="stack" novalidate>
       <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
-      <label>Hasło<span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <label>Hasło<span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="eye" aria-label="Pokaż hasło"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
       <button class="btn primary" type="submit">Zaloguj się</button>
       <div class="row between small">
         <a href="#" data-auth="register">Załóż konto</a>
         <a href="#" data-auth="reset">Nie pamiętam hasła</a>
       </div>
-      <button type="button" class="link center install-guide">📲 Jak zainstalować aplikację na telefonie?</button>
+      <button type="button" class="link center install-guide"><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg> Jak zainstalować aplikację na telefonie?</button>
     </form>
 
     <form id="register-form" class="stack" hidden novalidate>
       <label>Ksywka (widoczna dla innych)<input name="display_name" required maxlength="40"></label>
       <label>Motocykl (opcjonalnie)<input name="bike" maxlength="60" placeholder="np. Yamaha MT-07"></label>
       <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
-      <label>Hasło<span class="pw"><input type="password" name="password" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
-      <label>Powtórz hasło<span class="pw"><input type="password" name="password2" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <label>Hasło<span class="pw"><input type="password" name="password" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
+      <label>Powtórz hasło<span class="pw"><input type="password" name="password2" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
       <ul class="rules"></ul>
       <button class="btn primary" type="submit" disabled>Załóż konto</button>
       <p class="small muted">Nowe konto musi zatwierdzić administrator, zanim zobaczysz trasy i przejazdy.</p>
@@ -128,8 +130,8 @@
     </form>
 
     <form id="newpass-form" class="stack" hidden novalidate>
-      <label>Nowe hasło<span class="pw"><input type="password" name="password" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
-      <label>Powtórz nowe hasło<span class="pw"><input type="password" name="password2" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <label>Nowe hasło<span class="pw"><input type="password" name="password" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
+      <label>Powtórz nowe hasło<span class="pw"><input type="password" name="password2" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button></span></label>
       <ul class="rules"></ul>
       <button class="btn primary" type="submit" disabled>Zapisz nowe hasło</button>
     </form>
@@ -139,12 +141,12 @@
       <h2>Czekasz na akceptację</h2>
       <p class="muted">Admin musi zatwierdzić Twoje konto. Daj znać koledze, który prowadzi aplikację.</p>
       <div id="pending-avatar"></div>
-      <button class="btn" id="pending-pick-avatar">🖼️ Wybierz awatar</button>
+      <button class="btn" id="pending-pick-avatar"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg> Wybierz awatar</button>
       <button class="btn" id="pending-refresh">Sprawdź ponownie</button>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
     </div>
     <div id="blocked" class="stack center" hidden>
-      <div class="pending-icon">⛔</div>
+      <div class="pending-icon"><svg class="i" aria-hidden="true"><use href="#i-octagon-x"/></svg></div>
       <h2>Konto zablokowane</h2>
       <p class="muted">Skontaktuj się z administratorem.</p>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
@@ -162,32 +164,37 @@
     <div id="planner" class="panel">
       <div class="panel-head">
         <div class="seg" id="plan-mode">
-          <button data-mode="ab" class="on">🏁 Do celu</button>
-          <button data-mode="loop">🔄 Przejażdżka</button>
+          <button data-mode="ab" class="on"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg> Do celu</button>
+          <button data-mode="loop"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg> Pętla</button>
         </div>
         <span class="bell-slot"></span>
-        <button class="icon-btn" id="planner-toggle" aria-label="Zwiń panel">▴</button>
+        <button class="icon-btn" id="planner-toggle" aria-label="Zwiń panel"><svg class="i" aria-hidden="true"><use href="#i-chevron-up"/></svg></button>
       </div>
 
       <div class="panel-body">
         <div id="ab-fields">
-          <div id="points"></div>
-          <button class="link" id="add-stop">+ Dodaj przystanek</button>
+          <div class="points-wrap"><div id="points"></div><button class="swap" id="swap" type="button" aria-label="Zamień start z celem"><svg class="i" aria-hidden="true"><use href="#i-arrow-up-down"/></svg></button></div>
+          <button class="link" id="add-stop"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Dodaj przystanek</button>
         </div>
 
         <div id="loop-fields" hidden>
           <div class="place-field" data-role="loopstart"></div>
+          <div class="quick" id="quick-loops">
+            <button type="button" data-q="60"><b>Po pracy</b><span>60 km</span></button>
+            <button type="button" data-q="150"><b>Pół dnia</b><span>150 km</span></button>
+            <button type="button" data-q="300"><b>Cały dzień</b><span>300 km</span></button>
+          </div>
           <div class="seg small" id="loop-kind">
             <button data-kind="distance" class="on">Dystans</button>
             <button data-kind="time">Czas</button>
             <button data-kind="radius">Promień</button>
           </div>
           <div class="slider">
-            <input type="range" id="loop-value" min="30" max="400" step="10" value="120">
+            <input type="range" id="loop-value" min="30" max="400" step="10" value="120" aria-label="Długość pętli">
             <output id="loop-out">120 km</output>
           </div>
           <div class="chips" id="loop-dir">
-            <span class="muted small">Kierunek:</span>
+            <span class="muted small">Kierunek</span>
             <button data-dir="" class="on">Dowolny</button>
             <button data-dir="0">Pn</button>
             <button data-dir="90">Wsch</button>
@@ -196,22 +203,24 @@
           </div>
         </div>
 
-        <div class="chips" id="style">
-          <button data-style="fast">⚡ Najszybciej</button>
-          <button data-style="curvy" class="on">〰️ Kręto</button>
-          <button data-style="extra">🌀 Bardzo kręto</button>
+        <div class="styles" id="style">
+          <button data-style="fast"><svg viewBox="0 0 64 20" aria-hidden="true"><path d="M4 10H60"/></svg>Szybko</button>
+          <button data-style="curvy" class="on"><svg viewBox="0 0 64 20" aria-hidden="true"><path d="M4 10C12 0 20 0 28 10S46 20 60 8"/></svg>Kręto</button>
+          <button data-style="extra"><svg viewBox="0 0 64 20" aria-hidden="true"><path d="M4 10C8-2 13-2 17 10S26 22 30 10 39-2 43 10 53 22 60 8"/></svg>Bardzo kręto</button>
         </div>
-        <div class="row wrap small">
-          <label class="check"><input type="checkbox" id="avoid-tolls" checked> Bez płatnych</label>
-          <label class="check"><input type="checkbox" id="avoid-ferries"> Bez promów</label>
+        <div class="toggles">
+          <label class="tgl"><input type="checkbox" id="avoid-tolls" checked><span>Bez płatnych</span></label>
+          <label class="tgl"><input type="checkbox" id="avoid-ferries"><span>Bez promów</span></label>
         </div>
-        <button class="btn primary block" id="go">Wyznacz trasę</button>
+        <button class="btn primary block big" id="go"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg> Wyznacz trasę</button>
       </div>
     </div>
 
+    <button class="next-ride" id="next-ride" type="button" hidden></button>
+
     <div class="map-tools">
-      <button class="fab" id="locate" title="Moja lokalizacja">◎</button>
-      <button class="fab" id="layers" title="Warstwy mapy">▦</button>
+      <button class="fab" id="locate" title="Moja lokalizacja" aria-label="Moja lokalizacja"><svg class="i" aria-hidden="true"><use href="#i-locate-fixed"/></svg></button>
+      <button class="fab" id="layers" title="Warstwy mapy" aria-label="Warstwy mapy"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button>
     </div>
 
     <div id="sheet" class="sheet" hidden>
@@ -222,7 +231,7 @@
 
   <!-- PRZEJAZDY -->
   <div id="view-rides" class="view page" hidden>
-    <header class="page-head"><h2>Wspólne przejazdy</h2><span class="row"><button class="icon-btn" id="rides-refresh">↻</button><span class="bell-slot"></span></span></header>
+    <header class="page-head"><h2>Przejazdy</h2><span class="row"><button class="icon-btn" id="rides-refresh" aria-label="Odśwież"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><span class="bell-slot"></span></span></header>
     <div id="rides-list" class="list"></div>
   </div>
 
@@ -234,7 +243,7 @@
 
   <!-- ADMIN -->
   <div id="view-admin" class="view page" hidden>
-    <header class="page-head"><h2>Konta użytkowników</h2><span class="row"><button class="icon-btn" id="admin-refresh">↻</button><span class="bell-slot"></span></span></header>
+    <header class="page-head"><h2>Konta</h2><span class="row"><button class="icon-btn" id="admin-refresh" aria-label="Odśwież"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><span class="bell-slot"></span></span></header>
     <div id="admin-list" class="list"></div>
   </div>
 
@@ -242,13 +251,15 @@
   <div id="view-profile" class="view page" hidden>
     <header class="page-head"><h2>Ustawienia</h2><span class="bell-slot"></span></header>
 
+    <section class="garage" id="garage"></section>
+
     <form id="profile-form" class="card stack">
-      <h3>👤 Profil</h3>
-      <div class="row"><span id="profile-avatar"></span><button type="button" class="btn sm" id="profile-pick-avatar">🖼️ Zmień awatar</button></div>
+      <h3><svg class="i" aria-hidden="true"><use href="#i-user"/></svg> Profil</h3>
+      <div class="row"><span id="profile-avatar"></span><button type="button" class="btn sm" id="profile-pick-avatar"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg> Zmień awatar</button></div>
       <label>Ksywka<input name="display_name" required maxlength="40"></label>
       <label>Motocykl<input name="bike" maxlength="60"></label>
       <div class="row2">
-        <label>🎧 Interkom<select name="intercom" id="profile-intercom"></select></label>
+        <label>Interkom<select name="intercom" id="profile-intercom"></select></label>
         <label>Model (opcjonalnie)<input name="intercom_model" maxlength="60" placeholder="np. Packtalk Edge"></label>
       </div>
       <p class="small muted" style="margin:-4px 0 0">Dzięki temu przy wspólnym przejeździe widać, czy cała grupa łatwo się połączy.</p>
@@ -256,7 +267,7 @@
     </form>
 
     <div class="card stack" id="bike-card">
-      <h3>🏍️ Twój motocykl na zbiórkach</h3>
+      <h3><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg> Twój motocykl na zbiórkach</h3>
       <div class="bike-preview" id="bike-preview"></div>
       <div class="vis-label">Typ</div>
       <div class="bike-types" id="bike-types"></div>
@@ -267,7 +278,7 @@
     </div>
 
     <div class="card stack" id="notify-card">
-      <h3>🔔 Powiadomienia</h3>
+      <h3><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg> Powiadomienia</h3>
       <p class="small muted" id="push-status">Sprawdzam…</p>
       <div class="row wrap">
         <button class="btn primary" id="push-on">Włącz na tym urządzeniu</button>
@@ -276,17 +287,17 @@
       </div>
       <p class="small notice" id="push-ios" hidden>Na iPhonie powiadomienia działają tylko w zainstalowanej aplikacji: Safari → Udostępnij → „Do ekranu początkowego”, potem otwórz Na Moto z ikony.</p>
       <div class="set-list">
-        <label class="switch"><span>💬 Nowe wiadomości w czacie moich przejazdów</span><input type="checkbox" data-set="notify.chat"></label>
-        <label class="switch"><span>🏍️ Nowe wspólne przejazdy</span><input type="checkbox" data-set="notify.rides"></label>
-        <label class="switch"><span>👥 Ktoś dołącza do mojego przejazdu</span><input type="checkbox" data-set="notify.joins"></label>
-        <label class="switch"><span>📨 Zaproszenia na przejazdy</span><input type="checkbox" data-set="notify.invites"></label>
-        <label class="switch"><span>⏰ Przypomnienie 24 h przed przejazdem</span><input type="checkbox" data-set="notify.reminders"></label>
-        <label class="switch admin-only" hidden><span>🛡️ Nowe konta do zatwierdzenia</span><input type="checkbox" data-set="notify.admin"></label>
+        <label class="switch"><span><svg class="i" aria-hidden="true"><use href="#i-message-circle"/></svg> Nowe wiadomości w czacie moich przejazdów</span><input type="checkbox" data-set="notify.chat"></label>
+        <label class="switch"><span><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg> Nowe wspólne przejazdy</span><input type="checkbox" data-set="notify.rides"></label>
+        <label class="switch"><span><svg class="i" aria-hidden="true"><use href="#i-users"/></svg> Ktoś dołącza do mojego przejazdu</span><input type="checkbox" data-set="notify.joins"></label>
+        <label class="switch"><span><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg> Zaproszenia na przejazdy</span><input type="checkbox" data-set="notify.invites"></label>
+        <label class="switch"><span><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg> Przypomnienie 24 h przed przejazdem</span><input type="checkbox" data-set="notify.reminders"></label>
+        <label class="switch admin-only" hidden><span><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg> Nowe konta do zatwierdzenia</span><input type="checkbox" data-set="notify.admin"></label>
       </div>
     </div>
 
     <div class="card stack">
-      <h3>📍 Lokalizacja</h3>
+      <h3><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg> Lokalizacja</h3>
       <p class="small muted" id="loc-status">Sprawdzam…</p>
       <button class="btn primary" id="loc-allow">Zezwól na lokalizację</button>
       <p class="small notice" id="loc-help" hidden></p>
@@ -297,9 +308,9 @@
     </div>
 
     <div class="card stack">
-      <h3>🗺️ Planowanie tras</h3>
+      <h3><svg class="i" aria-hidden="true"><use href="#i-route"/></svg> Planowanie tras</h3>
       <label>Domyślny styl jazdy
-        <select data-set="plan.style"><option value="fast">⚡ Najszybciej</option><option value="curvy">〰️ Kręto</option><option value="extra">🌀 Bardzo kręto</option></select></label>
+        <select data-set="plan.style"><option value="fast">Szybko</option><option value="curvy">Kręto</option><option value="extra">Bardzo kręto</option></select></label>
       <div class="set-list">
         <label class="switch"><span>Omijaj drogi płatne</span><input type="checkbox" data-set="plan.avoidTolls"></label>
         <label class="switch"><span>Omijaj promy</span><input type="checkbox" data-set="plan.avoidFerries"></label>
@@ -309,34 +320,38 @@
         <select data-set="plan.poiMode"><option value="auto">Dodaj najciekawsze automatycznie</option><option value="suggest">Pokaż propozycje</option><option value="none">Nie szukaj</option></select></label>
       <label>Mogę nadłożyć dla ciekawych miejsc (km)<input type="number" min="5" max="100" step="5" data-set="plan.poiDetour" inputmode="numeric"></label>
       <label>Domyślna długość przejażdżki (km)<input type="number" min="30" max="500" step="10" data-set="plan.loopKm" inputmode="numeric"></label>
+      <label>Zasięg na jednym baku (km)<input type="number" min="50" max="900" step="10" data-set="plan.tankKm" inputmode="numeric"></label>
+      <p class="small muted" style="margin:-6px 0 0">Na dłuższej trasie podpowiem, kiedy tankować.</p>
       <label>Podkład mapy
         <select data-set="map.layer"><option value="osm">Drogowa</option><option value="dark">Ciemna</option><option value="topo">Teren</option></select></label>
       <label class="switch"><span>Ekran nie gaśnie podczas oglądania mapy</span><input type="checkbox" data-set="map.wakeLock"></label>
     </div>
 
     <div class="card stack">
-      <h3>📱 Aplikacja</h3>
+      <h3><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg> Aplikacja</h3>
+      <div class="vis-label">Kolor aplikacji</div>
+      <div class="swatches" id="accent-colors"></div>
       <div class="vis-label">Wygląd</div>
       <div class="theme-seg" id="theme-seg">
-        <button type="button" data-t="dark">🌙 Ciemny</button>
-        <button type="button" data-t="light">☀️ Jasny</button>
-        <button type="button" data-t="auto">📱 Jak w telefonie</button>
+        <button type="button" data-t="dark"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> Ciemny</button>
+        <button type="button" data-t="light"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg> Jasny</button>
+        <button type="button" data-t="auto"><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg> Jak telefon</button>
       </div>
-      <button class="btn" id="install-btn" hidden>📲 Zainstaluj aplikację</button>
-      <button class="btn install-guide">📖 Instrukcja instalacji (iPhone, Android, komputer)</button>
+      <button class="btn" id="install-btn" hidden><svg class="i" aria-hidden="true"><use href="#i-download"/></svg> Zainstaluj aplikację</button>
+      <button class="btn install-guide"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg> Jak zainstalować</button>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
     </div>
-    <p class="small muted center">Mapy © OpenStreetMap · trasy: openrouteservice · miejsca: Overpass</p>
+    <p class="small muted center credits">Mapy © OpenStreetMap. Trasy: openrouteservice. Miejsca: Overpass, Wikipedia. Pogoda: Open-Meteo. Wysokości: program Copernicus (DEM GLO-90) przez Open-Meteo. Ikony: Lucide.</p>
   </div>
 
   <nav class="tabbar">
     <div class="side-brand"><img src="icons/logo.svg" alt=""><span>Na Moto</span></div>
-    <button data-view="plan" class="on"><span>🗺️</span>Planuj</button>
-    <button data-view="rides"><span>🏍️</span>Przejazdy</button>
-    <button data-view="routes"><span>⭐</span>Trasy</button>
-    <button data-view="admin" hidden><span>🛡️</span>Admin<i class="badge" id="admin-badge" hidden></i></button>
-    <button data-view="profile"><span>⚙️</span>Ustawienia</button>
-    <button class="side-theme theme-quick-side" type="button" aria-label="Tryb jasny/ciemny">🌙</button>
+    <button data-view="plan" class="on"><span><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></span>Planuj</button>
+    <button data-view="rides"><span><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg></span>Przejazdy</button>
+    <button data-view="routes"><span><svg class="i" aria-hidden="true"><use href="#i-route"/></svg></span>Trasy</button>
+    <button data-view="admin" hidden><span><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg></span>Admin<i class="badge" id="admin-badge" hidden></i></button>
+    <button data-view="profile"><span><svg class="i" aria-hidden="true"><use href="#i-settings-2"/></svg></span>Ustawienia</button>
+    <button class="side-theme theme-quick-side" type="button" aria-label="Tryb jasny/ciemny"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
     <div class="side-bell bell-slot"></div>
   </nav>
 </section>
@@ -344,20 +359,21 @@
 <!-- SZCZEGÓŁY PRZEJAZDU -->
 <section id="ride" class="overlay" hidden>
   <header class="page-head">
-    <button class="icon-btn" id="ride-close">←</button>
+    <button class="icon-btn" id="ride-close" aria-label="Wróć"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
     <h2 id="ride-title">Przejazd</h2>
     <span class="bell-slot"></span>
   </header>
   <div class="seg tabs" id="ride-tabs">
     <button data-tab="info" class="on">Info</button>
-    <button data-tab="chat">Chat <i class="badge" id="chat-badge" hidden></i></button>
+    <button data-tab="chat">Czat <i class="badge" id="chat-badge" hidden></i></button>
   </div>
   <div id="ride-info" class="ride-pane"></div>
   <div id="ride-chat" class="ride-pane chat" hidden>
     <div id="chat-msgs"></div>
+    <div class="quick-msgs" id="quick-msgs"></div>
     <form id="chat-form">
       <input name="body" placeholder="Napisz wiadomość…" autocomplete="off" maxlength="2000">
-      <button class="btn primary" type="submit">➤</button>
+      <button class="btn primary" type="submit" aria-label="Wyślij"><svg class="i" aria-hidden="true"><use href="#i-send-horizontal"/></svg></button>
     </form>
   </div>
 </section>
@@ -366,11 +382,11 @@
 <div id="feed-panel" hidden>
   <div class="feed-head">
     <div class="seg small" id="feed-tabs">
-      <button data-tab="feed" class="on">🔔 Aktywność</button>
-      <button data-tab="chats">💬 Czaty <i class="badge" hidden></i></button>
-      <button data-tab="rides">🏍️ Przejazdy</button>
+      <button data-tab="feed" class="on">Aktywność</button>
+      <button data-tab="chats">Czaty <i class="badge" hidden></i></button>
+      <button data-tab="rides">Przejazdy</button>
     </div>
-    <button class="icon-btn" id="feed-close" aria-label="Zamknij">✕</button>
+    <button class="icon-btn" id="feed-close" aria-label="Zamknij"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div id="feed-body"></div>
   <button class="link center" id="feed-readall">Oznacz wszystko jako przeczytane</button>

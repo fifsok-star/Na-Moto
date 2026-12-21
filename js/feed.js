@@ -1,7 +1,9 @@
 // Dzwonek: aktywność, czaty i przejazdy + animacja motocykla przy nowym przejeździe
+import { ic } from './icons.js';
 import { $, $$, esc, toast, errMsg, fmtDate, loading } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { mascotSvg, mascotSays } from './mascot.js';
+import { bikeSvg } from './bikes.js';
 import { fmtKm, fmtTime } from './geo.js';
 import * as api from './supa.js';
 
@@ -35,7 +37,7 @@ export function initFeed(ctx) {
   F.ctx = ctx;
   // dzwonki w nagłówkach (każdy widok ma swój)
   $$('.bell-slot').forEach((slot) => {
-    slot.innerHTML = '<button class="bell" type="button" aria-label="Powiadomienia">🔔<i class="badge" hidden></i></button>';
+    slot.innerHTML = `<button class="bell" type="button" aria-label="Powiadomienia">${ic('bell')}<i class="badge" hidden></i></button>`;
     $('.bell', slot).addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
   });
   $('#feed-close').addEventListener('click', () => toggle(false));
@@ -79,27 +81,27 @@ export async function refresh() {
     const items = [];
     const since = Date.now() - 21 * 86400e3;
     rides.filter((r) => r.organizer !== uid && new Date(r.created_at) > since).forEach((r) => items.push({
-      t: r.created_at, icon: '🏍️', who: r.organizer_profile?.display_name, id: r.organizer, av: r.organizer_profile?.avatar,
+      t: r.created_at, icon: ic('motorbike'), who: r.organizer_profile?.display_name, id: r.organizer, av: r.organizer_profile?.avatar,
       text: `<b>${esc(r.organizer_profile?.display_name || 'Ktoś')}</b> zaprasza na <b>${esc(r.title)}</b>`,
       sub: `${fmtDate(r.depart_at)} · ${esc(r.meet_name)}`, go: { ride: r.id },
     }));
     msgs.filter((m) => m.user_id !== uid).forEach((m) => items.push({
-      t: m.created_at, icon: '💬', who: m.profile?.display_name, id: m.user_id, av: m.profile?.avatar,
+      t: m.created_at, icon: ic('message-circle'), who: m.profile?.display_name, id: m.user_id, av: m.profile?.avatar,
       text: `<b>${esc(m.profile?.display_name || 'Ktoś')}</b> w „${esc(title[m.ride_id] || 'przejazd')}”`,
       sub: esc(m.body.slice(0, 90)), go: { ride: m.ride_id, tab: 'chat' },
     }));
     joins.filter((j) => j.user_id !== uid).forEach((j) => items.push({
-      t: j.joined_at, icon: '👥', who: j.profile?.display_name, id: j.user_id, av: j.profile?.avatar,
+      t: j.joined_at, icon: ic('users'), who: j.profile?.display_name, id: j.user_id, av: j.profile?.avatar,
       text: `<b>${esc(j.profile?.display_name || 'Ktoś')}</b> dołącza do „${esc(title[j.ride_id] || 'przejazd')}”`,
       sub: '', go: { ride: j.ride_id },
     }));
     invites.filter((i) => i.ride && !myIds.includes(i.ride_id)).forEach((i) => items.push({
-      t: i.created_at, icon: '📨', who: i.inviter?.display_name, id: i.invited_by, av: i.inviter?.avatar,
+      t: i.created_at, icon: ic('mail'), who: i.inviter?.display_name, id: i.invited_by, av: i.inviter?.avatar,
       text: `<b>${esc(i.inviter?.display_name || 'Ktoś')}</b> zaprasza Cię na <b>${esc(i.ride.title)}</b>`,
       sub: `${fmtDate(i.ride.depart_at)} · ${esc(i.ride.meet_name)}`, go: { ride: i.ride_id },
     }));
     props.filter((p) => p.author !== uid).forEach((p) => items.push({
-      t: p.created_at, icon: '📝', who: p.profile?.display_name, id: p.author, av: p.profile?.avatar,
+      t: p.created_at, icon: ic('square-pen'), who: p.profile?.display_name, id: p.author, av: p.profile?.avatar,
       text: `<b>${esc(p.profile?.display_name || 'Ktoś')}</b> proponuje zmianę trasy w „${esc(title[p.ride_id] || 'przejazd')}”`,
       sub: p.note ? esc(p.note.slice(0, 90)) : 'Zobacz i zaakceptuj albo odrzuć', go: { ride: p.ride_id },
     }));
@@ -110,7 +112,7 @@ export async function refresh() {
         text: `<b>${esc(r.title)}</b> – potwierdź, czy jedziesz`, sub: `${fmtDate(r.depart_at)} · ${esc(r.meet_name || '')}`, go: { ride: r.id, confirm: true },
       }));
     pending.forEach((p) => items.push({
-      t: p.created_at, icon: '🛡️', who: p.display_name, id: p.id, av: p.avatar,
+      t: p.created_at, icon: ic('shield-check'), who: p.display_name, id: p.id, av: p.avatar,
       text: `<b>${esc(p.display_name)}</b> czeka na zatwierdzenie konta`, sub: p.bike ? esc(p.bike) : '', go: { admin: true },
     }));
     items.sort((a, b) => new Date(b.t) - new Date(a.t));
@@ -185,7 +187,7 @@ function renderPanel() {
     const unread = new Set(unreadChats().map((c) => c.id));
     body.innerHTML = F.chats.length ? F.chats.map((c) => `
       <button class="feed-item ${unread.has(c.id) ? 'new' : ''}" data-ride="${c.id}">
-        <span class="fi-av"><span class="chat-ic">💬</span></span>
+        <span class="fi-av"><span class="chat-ic">${ic('message-circle')}</span></span>
         <span class="fi-tx"><b>${esc(c.title)}</b>
           <small>${c.last ? `${c.last.user_id === uid ? 'Ty' : esc(c.last.profile?.display_name || '')}: ${esc(c.last.body.slice(0, 70))}` : 'Brak wiadomości'}</small>
           <em>${c.last ? ago(c.last.created_at) : fmtDate(c.depart_at)}</em></span>
@@ -201,8 +203,8 @@ function renderPanel() {
         <span class="fi-av"><span class="date-mini"><b>${new Date(r.depart_at).getDate()}</b>${new Date(r.depart_at).toLocaleString('pl-PL', { month: 'short' })}</span></span>
         <span class="fi-tx"><b>${esc(r.title)}</b>
           <small>${fmtDate(r.depart_at, { weekday: 'short', hour: '2-digit', minute: '2-digit' })} · ${esc(r.meet_name)}</small>
-          <em>${r.route ? `${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)} · ` : ''}👥 ${n}${r.max_riders ? '/' + r.max_riders : ''}</em></span>
-        ${r.visibility === 'link' ? '<span title="prywatny">🔒</span>' : ''}${member ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">pełny</span>' : `<button class="btn sm primary" data-join="${r.id}">Dołącz</button>`}
+          <em>${r.route ? `${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)} · ` : ''}${ic('users')} ${n}${r.max_riders ? '/' + r.max_riders : ''}</em></span>
+        ${r.visibility === 'link' ? `<span title="prywatny">${ic('lock')}</span>` : ''}${member ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">pełny</span>' : `<button class="btn sm primary" data-join="${r.id}">Dołącz</button>`}
       </div>`;
     }).join('') : `<div class="empty">${mascotSays('Brak zaplanowanych przejazdów – może Ty coś zorganizujesz?', { mood: 'happy', cls: 'center' })}</div>`;
     $$('.feed-item', body).forEach((b) => b.addEventListener('click', async (e) => {
@@ -260,30 +262,22 @@ export function showRideIntro(r, more = 0) {
         <path class="ri-line" d="${road}" fill="none" stroke="#FFB547" stroke-width="2.5" stroke-dasharray="10 12"/>
         <g class="ri-bike">
           <path d="M14 -2 L64 -16 L64 12 Z" fill="url(#riBeam)" opacity=".85"/>
-          <g transform="translate(-2 -10)">
-            <circle cx="-12" cy="8" r="7" fill="#0E1014" stroke="#E8ECF3" stroke-width="2.2"/>
-            <circle cx="14" cy="8" r="7" fill="#0E1014" stroke="#E8ECF3" stroke-width="2.2"/>
-            <path d="M-16 3 L-6 -3 L4 -5 L12 -4 L18 2 L12 5 L2 3 L-8 4 Z" fill="#FF7A1A"/>
-            <path d="M-4 -5 L0 -15 L7 -16 L9 -8 Z" fill="#1C2029"/>
-            <circle cx="5" cy="-20" r="4.6" fill="#FF7A1A" stroke="#0E1014" stroke-width="1.2"/>
-            <path d="M8 -20 L10 -18" stroke="#111" stroke-width="2"/>
-            <circle cx="17" cy="0" r="1.8" fill="#FFF4C9"/>
-          </g>
+          ${bikeSvg('classic', '#FF7A1A').replace('<svg', '<svg x="-36" y="-37" width="72" height="44"')}
           <animateMotion class="ri-motion" dur="3.2s" begin="indefinite" fill="freeze" rotate="auto" calcMode="spline"
             keyPoints="0;1" keyTimes="0;1" keySplines=".45 .05 .55 .95" path="${road}"/>
         </g>
       </svg>
       <div class="ri-card">
         <div class="ri-mascot">${mascotSvg({ size: 96, mood: 'happy', lean: -8 })}<div class="bubble">Hej! Jedziesz z nami?</div></div>
-        <div class="ri-kicker">🏍️ Nowy przejazd!</div>
+        <div class="ri-kicker">${ic('motorbike')} Nowy przejazd!</div>
         <h3>${esc(r.title)}</h3>
         <div class="ri-meta">
           <span>${avatarHtml(r.organizer_profile?.display_name, r.organizer, r.organizer_profile?.avatar, 22)} ${esc(r.organizer_profile?.display_name || 'Ktoś')} zaprasza</span>
-          <span>🗓️ ${esc(fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</span>
-          <span>📍 ${esc(r.meet_name)}</span>
-          ${r.route ? `<span>🛣️ ${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)}</span>` : ''}
+          <span>${ic('calendar')} ${esc(fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</span>
+          <span>${ic('map-pin')} ${esc(r.meet_name)}</span>
+          ${r.route ? `<span>${ic('route')} ${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)}</span>` : ''}
         </div>
-        ${more ? `<p class="small muted">…i jeszcze ${more} ${more === 1 ? 'nowy przejazd' : 'nowe przejazdy'} w dzwonku 🔔</p>` : ''}
+        ${more ? `<p class="small muted">…i jeszcze ${more} ${more === 1 ? 'nowy przejazd' : 'nowe przejazdy'} w dzwonku ${ic('bell')}</p>` : ''}
         <div class="ri-actions">
           <button class="btn primary" data-ri="join">Dołączam!</button>
           <button class="btn" data-ri="view">Zobacz</button>

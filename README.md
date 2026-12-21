@@ -119,3 +119,8 @@ supabase/functions/route – pośrednik do OpenRouteService
 ```
 
 Po zmianie plików podbij `VERSION` w `sw.js`, żeby telefony pobrały nową wersję.
+
+## Ekipa na żywo (pozycje na mapie)
+W **SQL Editor** uruchom `supabase/migrations/009_ekipa_na_zywo.sql`. Pozycje idą prywatnym kanałem Realtime tylko do uczestników przejazdu i nie są zapisywane w bazie.
+
+Pogoda i wysokości: Open-Meteo (bez klucza, użytek niekomercyjny). Ikony: Lucide (ISC).

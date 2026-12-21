@@ -1,5 +1,6 @@
 // Ekran planowania: mapa, wybór punktów, warianty tras, ciekawe miejsca, eksport, zapis i przejazdy
 /* global L */
+import { ic } from './icons.js';
 import { $, $$, esc, toast, errMsg, modal, winkles, loading } from './ui.js';
 import { createMap, pinIcon, poiIcon, drawRoute, LAYERS, store } from './map.js';
 import { search, reverse } from './geocode.js';
@@ -11,12 +12,16 @@ import * as api from './supa.js';
 import * as settings from './settings.js';
 import { REQ } from './intercom.js';
 import { startNav } from './nav.js';
+import { drawTrace, traceOf, legend, shareCard } from './trace.js';
+import { rideWeather, weatherHtml, elevation, elevationHtml, bindElevation } from './weather.js';
+import { startFlyover, stopFlyover } from './flyover.js';
+import { bikeStyle, mascotSvg } from './mascot.js';
 
 const ME = () => ({ isMe: true, name: 'Moja lokalizacja' });
 
 const P = {
   map: null, routeLayer: null, markerLayer: null, poiLayer: null, meMarker: null,
-  mode: 'ab',
+  mode: 'ab', wxWhen: 'tomorrow',
   points: [ME(), null],          // [start, ...przystanki, cel]
   loopStart: ME(),
   loopKind: 'distance', loopValues: { distance: 150, time: 180, radius: 50 }, loopDir: null,
@@ -93,6 +98,12 @@ export function initPlanner(ctx) {
     inputs[inputs.length - 2]?.focus();
   });
   $('#go').addEventListener('click', go);
+  $('#swap').addEventListener('click', () => { P.points.reverse(); renderPoints(); renderMarkers(); });
+  $$('#quick-loops button').forEach((b) => b.addEventListener('click', () => {
+    P.loopKind = 'distance'; P.loopValues.distance = +b.dataset.q;
+    $$('#loop-kind button').forEach((x) => x.classList.toggle('on', x.dataset.kind === 'distance'));
+    syncSlider(); go();
+  }));
   $('#locate').addEventListener('click', () => locate(true));
   $('#layers').addEventListener('click', chooseLayer);
   $('#sheet .grab').addEventListener('click', () => $('#sheet').classList.toggle('full'));
@@ -191,8 +202,8 @@ function placeField({ value, placeholder, dot, removable, onPick, onRemove }) {
   wrap.className = 'place-field';
   wrap.innerHTML = `<span class="dot ${dot}"></span>
     <input type="search" enterkeyhint="search" placeholder="${esc(placeholder)}" value="${esc(value?.name || '')}">
-    <button class="gps" type="button" title="Moja lokalizacja">◎</button>
-    ${removable ? '<button class="x" type="button" title="Usuń">✕</button>' : ''}`;
+    <button class="gps" type="button" title="Moja lokalizacja">${ic('locate-fixed')}</button>
+    ${removable ? `<button class="x" type="button" title="Usuń">${ic('x')}</button>` : ''}`;
   const input = $('input', wrap);
   let timer, list;
   const close = () => { list?.remove(); list = null; };
@@ -265,8 +276,8 @@ function renderMarkers() {
 async function onMapClick(e) {
   const { lat, lng } = e.latlng;
   const btns = P.mode === 'ab'
-    ? `<button class="btn sm" data-set="start">🟢 Start</button><button class="btn sm" data-set="stop">🟡 Przystanek</button><button class="btn sm primary" data-set="end">🔴 Cel</button>`
-    : `<button class="btn sm primary" data-set="loop">🟢 Start pętli</button>`;
+    ? `<button class="btn sm" data-set="start"><i class="dotc start"></i> Start</button><button class="btn sm" data-set="stop"><i class="dotc stop"></i> Przystanek</button><button class="btn sm primary" data-set="end"><i class="dotc end"></i> Cel</button>`
+    : `<button class="btn sm primary" data-set="loop"><i class="dotc start"></i> Start pętli</button>`;
   const div = document.createElement('div');
   div.innerHTML = `<div class="small muted" style="margin-bottom:8px">${lat.toFixed(5)}, ${lng.toFixed(5)}</div><div class="row wrap">${btns}</div>`;
   const pop = L.popup({ closeButton: false }).setLatLng(e.latlng).setContent(div).openOn(P.map);
@@ -303,6 +314,7 @@ function openSheet(html) {
 }
 // Zamknięcie trasy i start nowego planowania
 export function resetPlan(keepStart = true) {
+  stopFlyover();
   poiToken++;
   P.results = []; P.sel = 0; P.pois = []; P.addedPois = []; P.saved = null; P.poiPlan = null; P.editRide = null;
   $('#planner').classList.remove('editing');
@@ -353,7 +365,7 @@ async function go() {
     renderSheet();
     loadPois();
   } catch (e) {
-    openSheet(`<div class="sheet-top"><span class="muted small">Nie udało się</span><button class="icon-btn" id="close-route" aria-label="Zamknij">✕</button></div><div class="notice">${esc(errMsg(e))}</div>`);
+    openSheet(`<div class="sheet-top"><span class="muted small">Nie udało się</span><button class="icon-btn" id="close-route" aria-label="Zamknij">${ic('x')}</button></div><div class="notice">${esc(errMsg(e))}</div>`);
     $('#close-route').addEventListener('click', closeSheet);
   } finally {
     btn.disabled = false;
@@ -361,14 +373,13 @@ async function go() {
 }
 
 function drawResults(fit) {
+  hover(null);
   P.routeLayer.clearLayers();
   P.results.forEach((r, i) => { if (i !== P.sel) drawRoute(P.routeLayer, r.coords, { active: false, onClick: () => select(i) }); });
   const cur = P.results[P.sel];
-  const line = drawRoute(P.routeLayer, cur.coords, { active: true });
-  if (fit) {
-    const pad = window.innerWidth >= 900 ? [40, 40] : [30, 30];
-    P.map.fitBounds(line.getBounds(), { paddingTopLeft: pad, paddingBottomRight: window.innerWidth >= 900 ? [460, 40] : [30, window.innerHeight * 0.48] });
-  }
+  const line = drawTrace(P.routeLayer, cur.coords);
+  P.line = line;
+  if (fit) fitRoute();
   // znaczniki: start/meta/przystanki + dodane miejsca
   P.markerLayer.clearLayers();
   const s = cur.coords[0], e = cur.coords[cur.coords.length - 1];
@@ -377,8 +388,14 @@ function drawResults(fit) {
   (cur.stops || []).slice(1, -1).forEach((p) => L.marker([p.lat, p.lon], { icon: pinIcon('stop') }).bindTooltip(esc(p.name)).addTo(P.markerLayer));
 }
 
+function fitRoute() {
+  const wide = window.innerWidth >= 900;
+  P.map.fitBounds(P.line.getBounds(), { paddingTopLeft: wide ? [470, 40] : [30, 84], paddingBottomRight: wide ? [470, 40] : [30, window.innerHeight * 0.52] });
+}
+
 function select(i) {
   if (i === P.sel) return;
+  stopFlyover();
   P.sel = i;
   P.saved = null;
   P.addedPois = [];
@@ -405,31 +422,40 @@ function renderSheet() {
   const pct = (x) => `${Math.round(x * 100)}%`;
   const ed = P.editRide;
   const diffKm = ed ? (r.distance - ed.baseDistance) / 1000 : 0;
-  const editBanner = ed ? `<div class="edit-banner">✏️ <b>Edytujesz trasę przejazdu „${esc(ed.title)}”</b>
+  const editBanner = ed ? `<div class="edit-banner">${ic('pencil')} <b>Edytujesz trasę przejazdu „${esc(ed.title)}”</b>
       <span>Dodaj przystanki w panelu u góry (albo kliknij mapę) i naciśnij „Wyznacz trasę”, albo dodaj ciekawe miejsca poniżej.
       ${Math.abs(diffKm) >= 0.5 ? `<br>Względem obecnej trasy: <b>${diffKm > 0 ? '+' : ''}${Math.round(diffKm)} km</b>` : '<br>Na razie bez zmian względem obecnej trasy.'}</span></div>` : '';
-  const html = `${editBanner}<div class="sheet-top"><span class="muted small">${r.kind === 'loop' ? '🔄 Przejażdżka' : '🏁 Trasa do celu'}</span>
-      <span class="row"><button class="btn sm" id="new-route">＋ Nowa trasa</button><button class="icon-btn" id="close-route" aria-label="Zamknij trasę">✕</button></span></div>
+  const html = `${editBanner}<div class="sheet-top"><span class="muted small">${r.kind === 'loop' ? `${ic('repeat')} Pętla` : `${ic('flag')} Trasa do celu`}</span>
+      <span class="row"><button class="btn sm" id="new-route">${ic('plus')} Nowa trasa</button><button class="icon-btn" id="close-route" aria-label="Zamknij trasę">${ic('x')}</button></span></div>
     ${variants}
-    <div class="stats">
-      <div class="stat"><b>${fmtKm(r.distance)}</b><span>dystans</span></div>
-      <div class="stat"><b>${fmtTime(r.duration)}</b><span>czas jazdy</span></div>
-      <div class="stat"><b>${String(r.winkle).replace('.', ',')}/5</b><span>krętość</span></div>
-      <div class="stat"><b>${pct(r.highway)}</b><span>szybkie drogi</span></div>
+    <div class="big-stats">
+      <div><b>${fmtKm(r.distance)}</b><span>dystans</span></div>
+      <div><b>${fmtTime(r.duration)}</b><span>czas jazdy</span></div>
+      <div><b>${traceOf(r.coords).bends}</b><span>zakrętów</span></div>
+      <div><b>${String(r.winkle).replace('.', ',')}<i>/5</i></b><span>krętość</span></div>
     </div>
     ${r.unpaved > 0.03 ? `<div class="notice small" style="margin-bottom:10px">Uwaga: ok. ${pct(r.unpaved)} trasy to drogi nieutwardzone.</div>` : ''}
-    <div class="actions">
-      <button class="btn nav-btn wide" id="nav-start">🧭 Nawiguj w aplikacji</button>
-      <a class="btn" target="_blank" rel="noopener" id="ex-google">🗺️ Google Maps</a>
-      <a class="btn" target="_blank" rel="noopener" id="ex-mapy">🗺️ Mapy.com</a>
-      <button class="btn" id="ex-gpx">📥 Plik GPX</button>
-      ${P.editRide ? `<button class="btn" id="edit-cancel">Anuluj edycję</button>
-      <button class="btn primary wide" id="edit-submit">${P.editRide.organizer ? '✅ Zapisz nową trasę przejazdu' : '📝 Zaproponuj tę zmianę twórcy'}</button>`
-    : `<button class="btn" id="save-route">${P.saved ? '✓ Zapisana' : '⭐ Zapisz'}</button>
-      <button class="btn primary wide" id="make-ride">🏍️ Utwórz wspólny przejazd</button>`}
+    ${fuelHint(r)}
+    <div class="cta">
+      <button class="btn nav-btn" id="nav-start">${ic('navigation')} Nawiguj</button>
+      <button class="btn" id="fly-start">${ic('play')} Podgląd jazdy</button>
     </div>
-    <p class="small muted" style="margin-top:-4px">Do Google Maps przekazuję do 9, a do Mapy.com do 15 punktów pośrednich, żeby nawigacja poprowadziła tą samą krętą drogą. Plik GPX ma całą trasę.</p>
-    <div class="section-title"><span>✨ Ciekawe po drodze</span>${r.kind === 'ab' ? `<button class="link" id="poi-plan">${poiPlan().mode === 'none' ? 'ustaw' : `do +${poiPlan().km} km`} ✎</button>` : ''}</div>
+    ${P.editRide ? `<div class="cta"><button class="btn" id="edit-cancel">Anuluj edycję</button>
+      <button class="btn primary" id="edit-submit">${P.editRide.organizer ? 'Zapisz trasę' : 'Zaproponuj zmianę'}</button></div>`
+    : `<button class="btn primary block" id="make-ride">${ic('motorbike')} Utwórz wspólny przejazd</button>`}
+    <div class="tiles">
+      <a target="_blank" rel="noopener" id="ex-google">${ic('map')}<span>Google</span></a>
+      <a target="_blank" rel="noopener" id="ex-mapy">${ic('map-pinned')}<span>Mapy.com</span></a>
+      <button id="ex-gpx">${ic('download')}<span>GPX</span></button>
+      <button id="ex-img">${ic('image-down')}<span>Obrazek</span></button>
+      ${P.editRide ? '' : `<button id="save-route" class="${P.saved ? 'on' : ''}">${ic(P.saved ? /*ic*/'check' : 'star')}<span>${P.saved ? 'Zapisana' : 'Zapisz'}</span></button>`}
+    </div>
+    ${legend()}
+    <div id="elev-box" class="sk-box"></div>
+    <div class="section-title"><span>${ic('cloud-sun')} Pogoda na trasie</span></div>
+    <div class="chips" id="wx-when">${WX_WHEN.map(([k, l]) => `<button data-w="${k}" class="${P.wxWhen === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div id="wx-box"></div>
+    <div class="section-title"><span>${ic('sparkles')} Ciekawe po drodze</span>${r.kind === 'ab' ? `<button class="link" id="poi-plan">${poiPlan().mode === 'none' ? 'ustaw' : `do +${poiPlan().km} km`} ${ic('pencil')}</button>` : ''}</div>
     <div class="chips" id="poi-filter">
       <button data-f="all" class="${P.poiFilter === 'all' ? 'on' : ''}">Wszystko</button>
       ${Object.entries(CATEGORIES).map(([k, c]) => `<button data-f="${k}" class="${P.poiFilter === k ? 'on' : ''}">${c.icon} ${esc(c.label)}</button>`).join('')}
@@ -448,6 +474,21 @@ function renderSheet() {
   $('#save-route')?.addEventListener('click', () => saveCurrent(true));
   $('#make-ride')?.addEventListener('click', makeRide);
   $('#edit-submit')?.addEventListener('click', submitEdit);
+  $('#ex-img').addEventListener('click', async () => {
+    const b = $('#ex-img'); b.disabled = true;
+    try { await shareCard({ name: routeName(), coords: r.coords, distance: r.distance, duration: r.duration, winkle: r.winkle, mascot: mascotSvg({ size: 220 }) }, { onSaved: () => toast('Obrazek zapisany') }); }
+    catch (e) { toast(errMsg(e), true); } finally { b.disabled = false; }
+  });
+  $('#fly-start').addEventListener('click', () => {
+    $('#view-plan').classList.add('flying');
+    P.map.invalidateSize();
+    startFlyover(P.map, r.coords, { color: bikeStyle(P.ctx.profile).color,
+      pois: (P.addedPois.length ? P.addedPois : P.pois.filter((p) => p.off < 1200)).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon })),
+      onEnd: () => { $('#view-plan').classList.remove('flying'); if (P.results.length) fitRoute(); } });
+  });
+  $('#fuel-find')?.addEventListener('click', () => { P.poiFilter = 'fuel'; $(`#poi-filter [data-f="fuel"]`)?.click(); $('#poi-filter')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $$('#wx-when button').forEach((b) => b.addEventListener('click', () => { P.wxWhen = b.dataset.w; $$('#wx-when button').forEach((x) => x.classList.toggle('on', x === b)); loadWeather(r); }));
+  loadWeather(r); loadElevation(r);
   $('#nav-start').addEventListener('click', () => startNav({ input: r.input, radiuses: r.radiuses, prefs: { ...prefs(), avoidHighways: P.style !== 'fast' }, title: routeName() }));
   $('#edit-cancel')?.addEventListener('click', cancelEdit);
   $('#poi-plan')?.addEventListener('click', () => askPoiPlan(true));
@@ -464,6 +505,51 @@ function mustStops() {
   const r = P.results[P.sel];
   const stops = r.kind === 'ab' ? r.stops.slice(1, -1) : [];
   return [...stops.map((s) => [s.lon, s.lat]), ...P.addedPois.map((p) => [p.lon, p.lat])];
+}
+
+// Podpowiedź tankowania na podstawie zasięgu z ustawień
+function fuelHint(r) {
+  const tank = +settings.get('plan.tankKm') || 0;
+  const km = r.distance / 1000;
+  if (!tank || km < tank * 0.85) return '';
+  const n = Math.max(1, Math.ceil(km / (tank * 0.85)) - 1);
+  return `<button class="fuel-hint" id="fuel-find">${ic('fuel')}<span>Przy zasięgu ${tank} km zaplanuj <b>${n} ${n === 1 ? 'tankowanie' : n < 5 ? 'tankowania' : 'tankowań'}</b>, pierwsze przed ${Math.round(tank * 0.85)}. km</span><b>Stacje</b></button>`;
+}
+
+// ---------------- Pogoda i wysokość ----------------
+const WX_WHEN = [['now', 'Teraz'], ['tomorrow', 'Jutro 9:00'], ['sat', 'Sobota 9:00']];
+function wxDate() {
+  const d = new Date();
+  if (P.wxWhen === 'tomorrow') { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); }
+  if (P.wxWhen === 'sat') return new Date(nextSaturday());
+  return d;
+}
+async function loadWeather(r) {
+  const box = $('#wx-box'), when = P.wxWhen;
+  if (!box) return;
+  box.innerHTML = '<div class="sk" style="height:118px"></div>';
+  try {
+    const w = await rideWeather(r.coords, r.duration, wxDate());
+    if (box.isConnected && when === P.wxWhen) box.innerHTML = weatherHtml(w);
+  } catch { if (box.isConnected) box.innerHTML = '<p class="small muted">Prognoza jest chwilowo niedostępna.</p>'; }
+}
+async function loadElevation(r) {
+  const box = $('#elev-box');
+  if (!box) return;
+  box.innerHTML = '<div class="sk" style="height:110px"></div>';
+  try {
+    const el = await elevation(r.coords);
+    if (!box.isConnected) return;
+    box.innerHTML = elevationHtml(el, r.coords, r.distance);
+    const t = traceOf(r.coords);
+    bindElevation(box, el, (f) => hover(f == null ? null : t.pts[Math.round(f * (t.pts.length - 1))]));
+  } catch { box.remove(); }
+}
+let hoverDot = null;
+function hover(c) {
+  if (!c) { hoverDot?.remove(); hoverDot = null; return; }
+  if (!hoverDot) hoverDot = L.circleMarker([c[1], c[0]], { radius: 9, color: '#0B0C0F', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(P.map);
+  else hoverDot.setLatLng([c[1], c[0]]);
 }
 
 function updateExportLinks() {
@@ -500,7 +586,7 @@ async function askPoiPlan(force = false) {
   const cur = poiPlan();
   let km = cur.km || 15;
   const cats = new Set(cur.cats);
-  const res = await modal(`<h3>✨ Ciekawe miejsca po drodze?</h3>
+  const res = await modal(`<h3>${ic('sparkles')} Ciekawe miejsca po drodze?</h3>
     <p class="small muted" style="margin:-6px 0 10px">Mogę wyszukać widoki, zamki i inne atrakcje przy trasie.</p>
     <label>Mogę nadłożyć łącznie do
       <div class="slider"><input type="range" id="pp-km" min="5" max="100" step="5" value="${km}"><output id="pp-out">${km} km</output></div></label>
@@ -544,7 +630,7 @@ async function loadPois(force) {
   if (plan?.mode === 'none' && !force && !r.poiForce) {
     const box = $('#poi-list');
     if (box) {
-      box.innerHTML = '<button class="btn block" id="poi-search">🔎 Szukaj ciekawych miejsc przy trasie</button>';
+      box.innerHTML = `<button class="btn block" id="poi-search">${ic('search')} Szukaj ciekawych miejsc przy trasie</button>`;
       $('#poi-search').addEventListener('click', () => { r.poiForce = true; box.innerHTML = loading('Szukam…'); loadPois(true); });
     }
     return;
@@ -611,7 +697,7 @@ async function autoAddPois(plan) {
     if (extra <= plan.km * 1.15 || list.length === 1) {
       if (extra > plan.km * 1.15) { toast(`Najbliższa atrakcja wymaga +${Math.round(extra)} km – pomijam`, false, 4000); return; }
       applyRoute(r, n, list);
-      toast(`Dodano ${list.length} ${list.length === 1 ? 'miejsce' : 'miejsca'}: +${Math.round(extra)} km do trasy`, false, 4000);
+      toast(`Dodano ${list.length} ${list.length === 1 ? 'miejsce' : list.length < 5 ? 'miejsca' : 'miejsc'}: +${Math.round(extra)} km do trasy`, false, 4000);
       return;
     }
     // za dużo – usuń najmniej ciekawe
@@ -668,8 +754,8 @@ function renderPois() {
     const added = P.addedPois.some((a) => a.id === p.id);
     return `<div class="poi ${added ? 'added' : ''}" data-id="${esc(p.id)}">
       <div class="ic" style="color:${c.color}">${c.icon}</div>
-      <div class="tx"><b>${esc(p.name)}</b><small>${Math.round(p.km)} km od startu · ${p.off < 1000 ? Math.round(p.off) + ' m' : fmtKm(p.off)} od trasy${added ? '' : ` · ok. +${p.detour < 1 ? '<1' : Math.round(p.detour)} km`}</small></div>
-      <button class="btn sm ${added ? '' : 'primary'}" data-add="${esc(p.id)}">${added ? '✓' : '+ Dodaj'}</button>
+      <div class="tx"><b>${esc(p.name)}</b><small>${Math.round(p.km)}. km trasy · ${p.off < 1000 ? Math.round(p.off) + ' m' : fmtKm(p.off)} obok${added ? '' : ` · ${p.detour < 1 ? 'po drodze' : `+${Math.round(p.detour)} km`}`}</small></div>
+      <button class="btn sm ${added ? '' : 'primary'}" data-add="${esc(p.id)}">${added ? ic('check') : 'Dodaj'}</button>
     </div>`;
   }).join('');
   $$('.poi', box).forEach((row) => row.addEventListener('click', (e) => {
@@ -753,7 +839,7 @@ async function saveCurrent(ask) {
   }
   try {
     P.saved = await api.saveRoute(serialize(name.trim() || routeName()));
-    const b = $('#save-route'); if (b) b.textContent = '✓ Zapisana';
+    const b = $('#save-route'); if (b) { b.classList.add('on'); b.innerHTML = `${ic('check')}<span>Zapisana</span>`; }
     if (ask) toast('Trasa zapisana w „Trasy”');
     return P.saved;
   } catch (e) { toast(errMsg(e), true); return null; }
@@ -773,14 +859,14 @@ async function makeRide() {
   let meet = { name: s.isMe ? 'Start trasy' : s.name, lat: r.coords[0][1], lon: r.coords[0][0] };
   if (s.isMe) reverse(meet.lon, meet.lat).then((l) => { meet.name = l.name; const i = $('#meet-name'); if (i && i.value === 'Start trasy') i.value = l.name; });
 
-  const res = await modal(`<h3>🏍️ Wspólny przejazd</h3>
+  const res = await modal(`<h3>${ic('motorbike')} Wspólny przejazd</h3>
     <form class="stack" id="ride-form">
       <div class="vis-label">Kto może zobaczyć i dołączyć?</div>
       <div class="vis-cards">
         <label class="vis-card public"><input type="radio" name="vis" value="public" checked>
-          <span class="vc-ic">🌍</span><b>Publiczny</b><small>Widzą wszyscy w aplikacji</small></label>
+          <span class="vc-ic">${ic('globe')}</span><b>Publiczny</b><small>Widzą wszyscy w aplikacji</small></label>
         <label class="vis-card private"><input type="radio" name="vis" value="link">
-          <span class="vc-ic">🔒</span><b>Prywatny</b><small>Tylko z linkiem lub zaproszeniem</small></label>
+          <span class="vc-ic">${ic('lock')}</span><b>Prywatny</b><small>Tylko z linkiem lub zaproszeniem</small></label>
       </div>
       <label>Nazwa przejazdu<input name="title" required maxlength="120" value="${esc(routeName())}"></label>
       <label>Miejsce zbiórki
@@ -790,9 +876,9 @@ async function makeRide() {
       <label>Data i godzina wyjazdu<input type="datetime-local" name="depart" required value="${nextSaturday()}"></label>
       <label>Opis (tempo, przerwy, co zabrać)<textarea name="desc" maxlength="2000" placeholder="np. Spokojne tempo, przerwa na kawę w połowie"></textarea></label>
       <label>Limit osób (puste = bez limitu)<input type="number" name="max" min="2" max="100" inputmode="numeric"></label>
-      <div class="vis-label">🎧 Interkom na tym przejeździe</div>
+      <div class="vis-label">${ic('headphones')} Interkom na tym przejeździe</div>
       <div class="pill-radio">${Object.entries(REQ).map(([k, v], i) => `<label class="${v.cls}"><input type="radio" name="ic" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v.icon} ${v.label}</span></label>`).join('')}</div>
-      <label>🎧 Link do połączenia Cardo (opcjonalnie)<input name="cardo" type="url" inputmode="url" placeholder="https://… – link zaproszenia do grupy z Cardo Connect"></label>
+      <label>${ic('headphones')} Link do połączenia Cardo (opcjonalnie)<input name="cardo" type="url" inputmode="url" placeholder="https://… – link zaproszenia do grupy z Cardo Connect"></label>
       <label>Inne info o łączności (opcjonalnie)<input name="icnote" maxlength="200" placeholder="np. Sena Mesh – kanał 3"></label>
     </form>
     <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" data-result="ok" id="ride-ok">Opublikuj</button></div>`,
@@ -912,7 +998,7 @@ async function submitEdit() {
   const e = P.editRide;
   const r = P.results[P.sel];
   const diff = (r.distance - e.baseDistance) / 1000;
-  const res = await modal(`<h3>${e.organizer ? '✅ Zapisać nową trasę?' : '📝 Propozycja zmiany trasy'}</h3>
+  const res = await modal(`<h3>${e.organizer ? `${ic('circle-check')} Zapisać nową trasę?` : `${ic('square-pen')} Propozycja zmiany trasy`}</h3>
     <p class="muted small" style="margin:-6px 0 10px">Nowa trasa: <b>${fmtKm(r.distance)}</b>, ${fmtTime(r.duration)} (${diff >= 0 ? '+' : ''}${Math.round(diff)} km względem obecnej).
     ${e.organizer ? 'Uczestnicy zobaczą informację w czacie.' : 'Twórca przejazdu zobaczy ją i zaakceptuje albo odrzuci.'}</p>
     <label>${e.organizer ? 'Co zmieniasz? (opcjonalnie)' : 'Co zmieniasz i dlaczego?'}<textarea id="ed-note" maxlength="500" placeholder="np. Dorzuciłem Przełęcz Snozka i kawę w Krościenku"></textarea></label>

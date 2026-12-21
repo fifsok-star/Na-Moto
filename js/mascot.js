@@ -1,4 +1,5 @@
 // Maskotka Na Moto (motocykl od przodu) do wstawiania w różnych miejscach + scena zbiórki
+import { ic } from './icons.js';
 import { esc } from './ui.js';
 import { avatarHtml } from './avatars.js';
 
@@ -19,7 +20,7 @@ export function mascotSvg({ size = 90, mood = 'happy', lean = 0, cls = '' } = {}
       ${!on(side) ? '<path d="M-16 0 Q0 -12 16 0 L16 -16 L-16 -16 Z" fill="#FF7A1A"/>' : ''}
     </g>`;
   const smile = mood === 'sleep' ? 'M98 106 Q110 103 122 106' : 'M96 103 Q110 114 124 103';
-  return `<svg class="mascot-mini ${mood === 'alert' ? 'blink' : ''} ${cls}" viewBox="0 0 220 180" width="${size}" height="${Math.round(size * 0.82)}" aria-hidden="true"
+  return `<svg class="mascot-mini ${mood === 'alert' ? 'blink' : ''} ${cls}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" width="${size}" height="${Math.round(size * 0.82)}" aria-hidden="true"
       style="--ml:${lean}deg">
     <defs>
       <radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF4C9" stop-opacity=".9"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient>
@@ -115,7 +116,7 @@ export function meetScene(ride) {
     <div class="sc-target" title="Dokładne miejsce zbiórki"><span class="sc-ring"></span><span class="sc-ring r2"></span>
       <svg class="sc-pinmark" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 C 20 50 4 30 4 18 A16 16 0 0 1 36 18 C 36 30 20 50 20 50 Z" fill="#FF7A1A" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg>
       <span class="sc-tlabel">Zbiórka tutaj</span></div>
-    <div class="sc-pin">📍 <b>${esc(ride.meet_name)}</b></div>
+    <div class="sc-pin">${ic('map-pin')} <b>${esc(ride.meet_name)}</b></div>
     <div class="sc-count" data-depart="${esc(ride.depart_at)}">${countdown(ride.depart_at)}</div>
     <div class="sc-host">${mascotSvg({ size: 72, mood: past ? 'happy' : waiting.length ? 'alert' : 'happy' })}<div class="bubble">${bubble}</div></div>
     <div class="sc-lot">${riders}${ghosts}</div>

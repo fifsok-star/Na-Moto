@@ -1,4 +1,5 @@
 // Na Moto – główny plik: logowanie, nawigacja, zapisane trasy, admin, profil
+import { ic } from './icons.js';
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
 import { initAuthUi, passwordProblems } from './authui.js';
 import { avatarHtml, photoToAvatar } from './avatars.js';
@@ -12,6 +13,9 @@ import { showInstallGuide, isStandalone } from './install.js';
 import { brandOptions } from './intercom.js';
 import { mascotSays } from './mascot.js';
 import { initTheme } from './theme.js';
+import { traceSvg } from './trace.js';
+import { initLive } from './live.js';
+import { initExtras, nextRide, renderGarage } from './extras.js';
 initTheme();
 $('#pending-mascot').innerHTML = mascotSays('Grzeję silnik… admin zaraz Cię wpuści!', { mood: 'sleep', size: 90, cls: 'center' });
 $$('.install-guide').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); showInstallGuide(); }));
@@ -65,7 +69,7 @@ $('#register-form').addEventListener('submit', (e) => {
     }
     e.target.reset();
     if (!res.session) {
-      await modal(`<h3>📧 Sprawdź skrzynkę</h3><p class="muted">Wysłaliśmy link na <b>${esc(email)}</b>. Kliknij go, żeby potwierdzić e-mail. Potem zaloguj się i wybierz awatar, a admin zatwierdzi Twoje konto.</p>
+      await modal(`<h3>${ic('mail')} Sprawdź skrzynkę</h3><p class="muted">Wysłaliśmy link na <b>${esc(email)}</b>. Kliknij go, żeby potwierdzić e-mail. Potem zaloguj się i wybierz awatar, a admin zatwierdzi Twoje konto.</p>
         <div class="modal-actions"><button class="btn primary" data-result="ok">OK</button></div>`);
       showAuth('login-form');
     } else {
@@ -111,12 +115,12 @@ async function pickAvatar(first = false) {
   let h = cur?.startsWith('helmet:') ? parseHelmet(cur) : randomHelmet();
   if (!cur || !cur.startsWith('data:')) chosen = helmetCode(h);
   const sw = (key, sel) => HELMET_COLORS.map((c) => `<button type="button" class="sw ${sel.toLowerCase() === c.toLowerCase() ? 'on' : ''}" data-${key}="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')
-    + `<label class="sw custom" title="Własny kolor">🎨<input type="color" data-${key}-custom value="${sel}"></label>`;
+    + `<label class="sw custom" title="Własny kolor">${ic('palette')}<input type="color" data-${key}-custom value="${sel}"></label>`;
   const body = () => `
     <div class="av-preview" id="av-prev">${avatarHtml(S.profile.display_name, S.profile.id, chosen, 110)}</div>
     <div class="row" style="justify-content:center;gap:8px;margin-bottom:6px">
-      <label class="btn sm" style="flex-direction:row;color:var(--text)">📷 Własne zdjęcie<input type="file" accept="image/*" id="av-file" hidden></label>
-      <button type="button" class="btn sm" id="av-rand">🎲 Losuj kask</button>
+      <label class="btn sm" style="flex-direction:row;color:var(--text)">${ic('camera')} Własne zdjęcie<input type="file" accept="image/*" id="av-file" hidden></label>
+      <button type="button" class="btn sm" id="av-rand">${ic('dices')} Losuj kask</button>
     </div>
     <div class="vis-label">Typ kasku</div>
     <div class="hm-grid">${Object.entries(HELMET_TYPES).map(([k, v]) => `<button type="button" class="hm-opt ${h.type === k ? 'on' : ''}" data-ht="${k}">${helmetSvg({ ...h, type: k })}<span>${v}</span></button>`).join('')}</div>
@@ -210,6 +214,8 @@ function startApp() {
   initSettings(ctx);
   initPlanner(ctx);
   initFeed(ctx);
+  initLive(ctx);
+  initExtras(ctx);
   // na telefonie bez instalacji: raz pokaż instrukcję
   try {
     const k = 'nm_install_shown_' + S.user.id;
@@ -265,11 +271,11 @@ function go(view) {
   S.view = view;
   $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   for (const v of ['plan', 'rides', 'routes', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;
-  if (view === 'plan') invalidate();
+  if (view === 'plan') { invalidate(); nextRide(); }
   if (view === 'rides') { loadRides(); refreshFeed(); }
   if (view === 'routes') loadRoutes();
   if (view === 'admin') loadAdmin();
-  if (view === 'profile') { refreshPush(); refreshLocation(); }
+  if (view === 'profile') { renderGarage(); refreshPush(); refreshLocation(); }
 }
 
 // ---------------- Moje trasy ----------------
@@ -279,16 +285,18 @@ async function loadRoutes() {
   try {
     const list = await api.myRoutes(S.user.id);
     if (!list.length) {
-      box.innerHTML = `<div class="empty"><span class="ico">⭐</span><b>Brak zapisanych tras</b><p>Wyznacz trasę i kliknij „Zapisz”.</p></div>`;
+      box.innerHTML = `<div class="empty"><span class="ico">${ic('star')}</span><b>Brak zapisanych tras</b><p>Wyznacz trasę i kliknij „Zapisz”.</p></div>`;
       return;
     }
-    box.innerHTML = list.map((r) => `<div class="ride-card" data-id="${r.id}">
-      <div class="date"><b>${r.kind === 'loop' ? '🔄' : '🏁'}</b><span>${new Date(r.created_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}</span></div>
-      <div class="body"><h3>${esc(r.name)}</h3>
-        <div class="meta"><span>${fmtKm(r.distance_m)} · ${fmtTime(r.duration_s)}</span>${r.winkle ? winkles(+r.winkle) : ''}${r.is_public ? '<span class="tag">w przejeździe</span>' : ''}</div>
+    box.innerHTML = list.map((r, i) => `<article class="ride-card rich" data-id="${r.id}" style="--i:${Math.min(i, 8)}">
+      <div class="rc-trace">${traceSvg(r.geometry, { w: 110, h: 130, pad: 14 })}</div>
+      <div class="body"><div class="rc-when">${r.kind === 'loop' ? 'Pętla' : 'Do celu'}, ${new Date(r.created_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })}</div>
+        <h3>${esc(r.name)}</h3>
+        <div class="meta"><span>${fmtKm(r.distance_m)}</span><span>${fmtTime(r.duration_s)}</span>${r.winkle ? winkles(+r.winkle) : ''}</div>
+        <div class="rc-foot">${r.is_public ? '<span class="tag">w przejeździe</span>' : ''}<button class="icon-btn" data-del="${r.id}" aria-label="Usuń trasę">${ic('trash-2')}</button></div>
       </div>
-      <button class="icon-btn" data-del="${r.id}" title="Usuń">🗑️</button>
-    </div>`).join('');
+    </article>`).join('');
+    api.routeShapes(list.map((r) => r.id)).then((m) => $$('.ride-card', box).forEach((c) => { const g = m.get(c.dataset.id); if (g) $('.rc-trace', c).innerHTML = traceSvg(g, { w: 110, h: 130, pad: 14 }); })).catch(() => {});
     $$('.ride-card', box).forEach((c) => c.addEventListener('click', async (e) => {
       const del = e.target.closest('[data-del]');
       if (del) {
@@ -330,7 +338,7 @@ function renderAdmin(users) {
   const label = { pending: 'czeka', approved: 'aktywny', blocked: 'zablokowany' };
   box.innerHTML = users.map((u) => `<div class="user-row">
     ${avatarHtml(u.display_name, u.id, u.avatar, 40)}
-    <div class="tx"><b>${esc(u.display_name)} ${u.is_admin ? '🛡️' : ''}</b>
+    <div class="tx"><b>${esc(u.display_name)} ${u.is_admin ? ic('shield-check') : ''}</b>
       <small>${u.bike ? esc(u.bike) + ' · ' : ''}od ${fmtDate(u.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small><br>
       <span class="status ${u.status}">${label[u.status]}</span></div>
     <div class="acts">

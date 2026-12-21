@@ -128,6 +128,18 @@ export async function deleteRide(id) {
   if (error) throw error;
 }
 
+// Kształty tras do miniatur (pobierane raz i trzymane w pamięci)
+const shapes = new Map();
+export async function routeShapes(ids) {
+  const need = [...new Set(ids)].filter((i) => i && !shapes.has(i));
+  if (need.length) {
+    const { data, error } = await sb.from('routes').select('id, geometry').in('id', need);
+    if (error) throw error;
+    data.forEach((r) => shapes.set(r.id, r.geometry));
+  }
+  return shapes;
+}
+
 // ---------- Zaproszenia ----------
 export async function joinByCode(code) {
   const { data, error } = await sb.rpc('join_by_code', { code });

@@ -2,7 +2,13 @@
 // automatyczne przeliczenie po zjechaniu z trasy.
 /* global L */
 import { $, esc, toast, errMsg } from './ui.js';
-import { createMap, drawRoute, pinIcon } from './map.js';
+import { createMap, pinIcon } from './map.js';
+import { ic } from './icons.js';
+import { drawTrace } from './trace.js';
+import { crewLayer } from './live.js';
+import { mascotSays } from './mascot.js';
+import { modal } from './ui.js';
+import * as settings from './settings.js';
 import { orsDirections } from './supa.js';
 import { haversine, fmtKm, fmtTime, nearestIndex } from './geo.js';
 
@@ -44,7 +50,7 @@ const fmtDist = (m) => (m >= 1000 ? `${(m / 1000).toFixed(m >= 10000 ? 0 : 1).re
 /**
  * Start nawigacji. input – punkty trasy [[lon,lat]…] (te same co przy wyznaczaniu), radiuses – promienie dopasowania.
  */
-export async function startNav({ input, radiuses, prefs, title }) {
+export async function startNav({ input, radiuses, prefs, title, people }) {
   if (!navigator.geolocation) return toast('To urządzenie nie udostępnia lokalizacji', true);
   N.input = input; N.radiuses = radiuses || input.map(() => 2000); N.prefs = prefs || { avoidHighways: true, avoidTolls: true };
   const ov = document.createElement('div');
@@ -57,16 +63,18 @@ export async function startNav({ input, radiuses, prefs, title }) {
       <div class="nav-stat"><b id="nav-left">–</b><span>do celu</span></div>
       <div class="nav-stat"><b id="nav-eta">–</b><span>przyjazd</span></div>
       <div class="nav-stat"><b id="nav-speed">–</b><span>km/h</span></div>
-      <button class="icon-btn" id="nav-voice" title="Głos">🔊</button>
-      <button class="icon-btn" id="nav-center" title="Wyśrodkuj">◎</button>
+      <button class="icon-btn" id="nav-voice" title="Głos" aria-label="Głos">${ic('volume-2')}</button>
+      <button class="icon-btn" id="nav-center" title="Wyśrodkuj" aria-label="Wyśrodkuj">${ic('locate-fixed')}</button>
       <button class="btn danger" id="nav-stop">Zakończ</button>
     </div>`;
   document.body.appendChild(ov);
   N.map = createMap($('#nav-map'));
   N.layer = L.layerGroup().addTo(N.map);
+  N.offCrew = people ? crewLayer(N.map, people) : null;
+  N.trip = { t0: Date.now(), dist: 0, moving: 0, bends: 0, lean: 0, last: null, turn: 0 };
   N.map.on('dragstart', () => { N.follow = false; $('#nav-center').classList.add('on'); });
-  $('#nav-stop').addEventListener('click', stopNav);
-  $('#nav-voice').addEventListener('click', () => { N.voice = !N.voice; $('#nav-voice').textContent = N.voice ? '🔊' : '🔇'; if (!N.voice) speechSynthesis?.cancel(); });
+  $('#nav-stop').addEventListener('click', finish);
+  $('#nav-voice').addEventListener('click', () => { N.voice = !N.voice; $('#nav-voice').innerHTML = ic(N.voice ? 'volume-2' : 'volume-x'); if (!N.voice) speechSynthesis?.cancel(); });
   $('#nav-center').addEventListener('click', () => { N.follow = true; $('#nav-center').classList.remove('on'); if (N.pos) N.map.setView([N.pos[1], N.pos[0]], 16); });
   try { N.wake = await navigator.wakeLock?.request('screen'); } catch { /* brak */ }
   document.addEventListener('visibilitychange', rewake);
@@ -91,11 +99,44 @@ function setRoute(rt) {
   N.cum = cumulative(rt.coords);
   N.idx = 0; N.spoken = {}; N.off = 0;
   N.layer.clearLayers();
-  N.line = drawRoute(N.layer, rt.coords);
+  N.line = drawTrace(N.layer, rt.coords, { weight: 8 });
   const e = rt.coords[rt.coords.length - 1];
   L.marker([e[1], e[0]], { icon: pinIcon('end') }).addTo(N.layer);
   if (!N.pos) N.map.fitBounds(N.line.getBounds(), { padding: [40, 40] });
   updateUi();
+}
+
+// Zapis przejazdu: dystans, czas w ruchu, zakręty i pochylenie szacowane z GPS (prędkość × tempo skrętu)
+function track(p) {
+  const T = N.trip; if (!T || p.coords.accuracy > 60) return;
+  const cur = { c: [p.coords.longitude, p.coords.latitude], t: p.timestamp || Date.now(), v: p.coords.speed, h: p.coords.heading };
+  const a = T.last; T.last = cur;
+  if (!a) return;
+  const dt = (cur.t - a.t) / 1000, d = haversine(a.c, cur.c);
+  if (dt <= 0 || dt > 30 || d / dt > 85) return; // przerwa albo skok GPS
+  const v = cur.v ?? d / dt;
+  if (v < 1.5) return;
+  T.dist += d; T.moving += dt;
+  if (cur.h == null || a.h == null || isNaN(cur.h) || isNaN(a.h) || v < 5) { T.turn = 0; return; }
+  let dh = cur.h - a.h; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
+  const lean = (Math.atan((v * Math.abs(dh) * Math.PI) / 180 / dt / 9.81) * 180) / Math.PI;
+  if (dt < 3 && lean < 55) { T.buf = [...(T.buf || []), lean].slice(-3); if (T.buf.length === 3) T.lean = Math.max(T.lean, T.buf.reduce((x, y) => x + y) / 3); }
+  if (Math.abs(dh) < 2 || Math.sign(dh) !== Math.sign(T.turn || dh)) { if (Math.abs(T.turn) >= 30) T.bends++; T.turn = 0; } else T.turn += dh;
+}
+
+async function finish() {
+  const T = N.trip;
+  stopNav();
+  if (!T || T.dist < 1000) return;
+  const st = settings.get('stats') || {};
+  const lean = Math.round(T.lean);
+  settings.set('stats', { km: Math.round(((st.km || 0) + T.dist / 1000) * 10) / 10, rides: (st.rides || 0) + 1, bends: (st.bends || 0) + T.bends, lean: Math.max(st.lean || 0, lean), h: Math.round(((st.h || 0) + T.moving / 3600) * 100) / 100 });
+  document.dispatchEvent(new Event('statschange'));
+  await modal(`${mascotSays('Dobra jazda! Dopisuję do Twojego garażu.', { size: 92, cls: 'center' })}
+    <h3 style="text-align:center">Koniec trasy</h3>
+    <div class="big-stats"><div><b>${fmtKm(T.dist)}</b><span>przejechane</span></div><div><b>${fmtTime(T.moving)}</b><span>w ruchu</span></div><div><b>${T.bends}</b><span>zakrętów</span></div><div><b>${lean ? '~' + lean + '°' : '–'}</b><span>pochylenie</span></div></div>
+    <p class="small muted" style="text-align:center">Pochylenie to szacunek z GPS.</p>
+    <div class="modal-actions"><button class="btn primary" data-result="ok">Super</button></div>`);
 }
 
 async function rewake() { if (document.visibilityState === 'visible' && $('#nav')) { try { N.wake = await navigator.wakeLock?.request('screen'); } catch { /* brak */ } } }
@@ -103,6 +144,7 @@ async function rewake() { if (document.visibilityState === 'visible' && $('#nav'
 function onPos(p) {
   const pos = [p.coords.longitude, p.coords.latitude];
   N.pos = pos;
+  track(p);
   if (!N.me) N.me = L.marker([pos[1], pos[0]], { icon: L.divIcon({ className: 'nav-me', html: '<i></i>', iconSize: null }), zIndexOffset: 1000 }).addTo(N.map);
   else N.me.setLatLng([pos[1], pos[0]]);
   if (p.coords.heading != null && !isNaN(p.coords.heading)) N.me.getElement()?.style.setProperty('--hd', `${p.coords.heading}deg`);
@@ -175,6 +217,7 @@ export function stopNav() {
   try { speechSynthesis?.cancel(); } catch { /* brak */ }
   try { N.wake?.release(); } catch { /* brak */ }
   document.removeEventListener('visibilitychange', rewake);
+  N.offCrew?.(); N.offCrew = null; N.trip = null;
   try { N.map?.remove(); } catch { /* brak */ }
   N.map = null; N.me = null; N.route = null; N.pos = null; N.follow = true;
   $('#nav')?.remove();

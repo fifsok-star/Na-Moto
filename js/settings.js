@@ -1,4 +1,5 @@
 // Ustawienia użytkownika: zapisywane w profilu (działają na każdym urządzeniu)
+import { ic } from './icons.js';
 import { $, $$, toast, errMsg } from './ui.js';
 import * as api from './supa.js';
 import { supported, isIOS, isStandalone, currentSubscription, enablePush, disablePush, testNotification } from './push.js';
@@ -7,7 +8,7 @@ import { bikeStyle, riderPreview } from './mascot.js';
 
 export const DEFAULTS = {
   notify: { chat: true, rides: true, joins: true, admin: true, invites: true, reminders: true },
-  plan: { style: 'curvy', avoidTolls: true, avoidFerries: false, loopKm: 150, poiAsk: true, poiMode: 'suggest', poiDetour: 15, poiCats: ['pass', 'view', 'castle', 'history', 'nature', 'museum'] },
+  plan: { style: 'curvy', avoidTolls: true, avoidFerries: false, loopKm: 150, poiAsk: true, poiMode: 'suggest', poiDetour: 15, tankKm: 250, poiCats: ['pass', 'view', 'castle', 'history', 'nature', 'museum'] },
   map: { layer: 'osm', wakeLock: false },
   loc: { useMe: true, follow: false },
 };
@@ -79,7 +80,7 @@ function initBikeCard() {
     $('#bike-preview').innerHTML = riderPreview(S.ctx.profile, cur);
     $('#bike-types').innerHTML = Object.entries(BIKE_TYPES).map(([k, v]) => `<button type="button" data-bt="${k}" class="${cur.type === k ? 'on' : ''}">${bikeSvg(k, cur.color, 'bt-svg')}<span>${v.label}</span></button>`).join('');
     const sw = (list, sel, attr) => list.map((c) => `<button type="button" ${attr}="${c}" class="sw ${sel.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')
-      + `<label class="sw custom" title="Własny kolor">🎨<input type="color" ${attr}-custom value="${sel}"></label>`;
+      + `<label class="sw custom" title="Własny kolor">${ic('palette')}<input type="color" ${attr}-custom value="${sel}"></label>`;
     $('#bike-colors').innerHTML = sw(BIKE_COLORS, cur.color, 'data-bc');
     $('#jacket-colors').innerHTML = sw(JACKET_COLORS, cur.jacket, 'data-jc');
   };
@@ -107,8 +108,8 @@ export async function refreshPush() {
   }
   const sub = await currentSubscription().catch(() => null);
   const denied = Notification.permission === 'denied';
-  st.textContent = sub ? '✅ Powiadomienia są włączone na tym urządzeniu.'
-    : denied ? '⛔ Powiadomienia są zablokowane w ustawieniach przeglądarki/telefonu dla tej strony.'
+  st.textContent = sub ? 'Powiadomienia są włączone na tym urządzeniu.'
+    : denied ? 'Powiadomienia są zablokowane w ustawieniach przeglądarki/telefonu dla tej strony.'
       : 'Powiadomienia są wyłączone na tym urządzeniu.';
   $('#push-on').hidden = !!sub;
   $('#push-off').hidden = !sub;
@@ -125,9 +126,9 @@ export async function refreshLocation() {
   if (!('geolocation' in navigator)) { st.textContent = 'To urządzenie nie udostępnia lokalizacji.'; btn.hidden = true; return; }
   const state = await permissionState();
   help.hidden = true;
-  if (state === 'granted') { st.textContent = '✅ Lokalizacja jest dozwolona.'; btn.hidden = true; }
+  if (state === 'granted') { st.textContent = 'Lokalizacja jest dozwolona.'; btn.hidden = true; }
   else if (state === 'denied') {
-    st.textContent = '⛔ Lokalizacja jest zablokowana dla tej strony.';
+    st.textContent = 'Lokalizacja jest zablokowana dla tej strony.';
     btn.hidden = false;
     help.hidden = false;
     help.textContent = isIOS()

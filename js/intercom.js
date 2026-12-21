@@ -1,4 +1,5 @@
 // Interkomy: marki, wymagania przejazdu i podpowiedź o łączności w grupie
+import { ic } from './icons.js';
 import { esc } from './ui.js';
 
 export const BRANDS = [
@@ -14,17 +15,17 @@ export const BRANDS = [
 ];
 
 export const REQ = {
-  none: { label: 'Nie wymagany', icon: '🔇', cls: 'none' },
-  nice: { label: 'Mile widziany', icon: '🎧', cls: 'nice' },
-  required: { label: 'Wymagany', icon: '🎧', cls: 'required' },
+  none: { label: 'Nie wymagany', icon: ic('volume-x'), cls: 'none' },
+  nice: { label: 'Mile widziany', icon: ic('headphones'), cls: 'nice' },
+  required: { label: 'Wymagany', icon: ic('headphones'), cls: 'required' },
 };
 
 export const brandLabel = (id) => BRANDS.find((b) => b.id === id)?.label || '';
 
 export function intercomText(p) {
   if (!p?.intercom) return '';
-  if (p.intercom === 'none') return '🔇 bez interkomu';
-  return `🎧 ${brandLabel(p.intercom)}${p.intercom_model ? ' ' + p.intercom_model : ''}`;
+  if (p.intercom === 'none') return 'bez interkomu';
+  return `${brandLabel(p.intercom)}${p.intercom_model ? ' ' + p.intercom_model : ''}`;
 }
 
 export function brandOptions(selected) {
@@ -48,13 +49,13 @@ export function compatibility(profiles) {
   } else if (brands.length === 1) {
     const b = BRANDS.find((x) => x.id === brands[0]);
     lines.push(b?.group
-      ? `✅ Wszyscy z interkomem mają ${b.label} (${counts[brands[0]]}) – połączycie się w jedną grupę ${b.group}, jeśli modele ją obsługują.`
-      : `✅ Wszyscy z interkomem mają ${b?.label || 'tę samą markę'} – łączenie powinno być proste.`);
+      ? 'circle-check|' + `Wszyscy z interkomem mają ${b.label} (${counts[brands[0]]}) – połączycie się w jedną grupę ${b.group}, jeśli modele ją obsługują.`
+      : 'circle-check|' + `Wszyscy z interkomem mają ${b?.label || 'tę samą markę'} – łączenie powinno być proste.`);
   } else {
     level = 'warn';
-    lines.push(`⚠️ Różne marki: ${list}. Grupa Cardo DMC / Sena Mesh działa tylko w obrębie jednej marki – między markami zwykle zostaje połączenie Bluetooth w parach.`);
+    lines.push('triangle-alert|' + `Różne marki: ${list}. Grupa Cardo DMC / Sena Mesh działa tylko w obrębie jednej marki – między markami zwykle zostaje połączenie Bluetooth w parach.`);
   }
-  if (without) { lines.push(`🔇 Bez interkomu: ${without}`); if (level === 'ok') level = 'warn'; }
-  if (unknown) lines.push(`❔ Nie podali interkomu: ${unknown}`);
-  return { level, html: lines.map((l) => `<div>${esc(l)}</div>`).join('') };
+  if (without) { lines.push('volume-x|' + `Bez interkomu: ${without}`); if (level === 'ok') level = 'warn'; }
+  if (unknown) lines.push('circle-help|' + `Nie podali interkomu: ${unknown}`);
+  return { level, html: lines.map((l) => { const m = l.match(/^([a-z-]+)\|(.*)$/s); return `<div>${m ? ic(m[1]) + ' ' + esc(m[2]) : esc(l)}</div>`; }).join('') };
 }

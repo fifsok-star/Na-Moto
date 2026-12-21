@@ -1,4 +1,5 @@
 // Instrukcja instalacji aplikacji na telefonie i komputerze
+import { ic } from './icons.js';
 import { $, $$, modal } from './ui.js';
 import { mascotSays } from './mascot.js';
 
@@ -12,31 +13,31 @@ const inAppBrowser = () => /FBAN|FBAV|Instagram|Messenger|Line\/|WhatsApp|wv\)/i
 
 const STEPS = {
   ios: {
-    label: '📱 iPhone',
+    label: `${ic('smartphone')} iPhone`,
     steps: [
-      ['🧭', 'Otwórz link w <b>Safari</b>', 'Jeśli link otworzył się w Messengerze lub innej aplikacji, stuknij „Otwórz w Safari”.'],
-      ['⬆️', 'Stuknij <b>Udostępnij</b>', 'Kwadrat ze strzałką w górę – na dole ekranu (na iPadzie u góry).'],
-      ['➕', 'Wybierz <b>„Do ekranu początkowego”</b>', 'Przewiń listę w dół, jeśli nie widać tej opcji.'],
-      ['✅', 'Stuknij <b>„Dodaj”</b>', 'Na ekranie pojawi się ikona Na Moto.'],
-      ['🔔', 'Otwórz Na Moto <b>z ikony</b>', 'Potem ⚙️ Ustawienia → Powiadomienia → „Włącz na tym urządzeniu” i zezwól na lokalizację. Powiadomienia działają od iOS 16.4.'],
+      [ic('navigation'), 'Otwórz link w <b>Safari</b>', 'Jeśli link otworzył się w Messengerze lub innej aplikacji, stuknij „Otwórz w Safari”.'],
+      [ic('share'), 'Stuknij <b>Udostępnij</b>', 'Kwadrat ze strzałką w górę – na dole ekranu (na iPadzie u góry).'],
+      [ic('square-plus'), 'Wybierz <b>„Do ekranu początkowego”</b>', 'Przewiń listę w dół, jeśli nie widać tej opcji.'],
+      [ic('circle-check'), 'Stuknij <b>„Dodaj”</b>', 'Na ekranie pojawi się ikona Na Moto.'],
+      [ic('bell'), 'Otwórz Na Moto <b>z ikony</b>', 'Potem Ustawienia → Powiadomienia → „Włącz na tym urządzeniu” i zezwól na lokalizację. Powiadomienia działają od iOS 16.4.'],
     ],
   },
   android: {
-    label: '🤖 Android',
+    label: `${ic('smartphone')} Android`,
     steps: [
-      ['🧭', 'Otwórz link w <b>Chrome</b>', 'W innej przeglądarce (np. Samsung Internet) opcja jest w menu podobnie.'],
-      ['⋮', 'Stuknij <b>⋮</b> w prawym górnym rogu', ''],
-      ['📲', 'Wybierz <b>„Zainstaluj aplikację”</b>', 'albo „Dodaj do ekranu głównego”.'],
-      ['✅', 'Potwierdź <b>„Zainstaluj”</b>', 'Ikona Na Moto pojawi się na ekranie i w liście aplikacji.'],
-      ['🔔', 'Otwórz Na Moto z ikony', '⚙️ Ustawienia → Powiadomienia → „Włącz na tym urządzeniu” i zezwól na lokalizację.'],
+      [ic('navigation'), 'Otwórz link w <b>Chrome</b>', 'W innej przeglądarce (np. Samsung Internet) opcja jest w menu podobnie.'],
+      [ic('ellipsis-vertical'), 'Stuknij <b>⋮</b> w prawym górnym rogu', ''],
+      [ic('download'), 'Wybierz <b>„Zainstaluj aplikację”</b>', 'albo „Dodaj do ekranu głównego”.'],
+      [ic('circle-check'), 'Potwierdź <b>„Zainstaluj”</b>', 'Ikona Na Moto pojawi się na ekranie i w liście aplikacji.'],
+      [ic('bell'), 'Otwórz Na Moto z ikony', 'Ustawienia → Powiadomienia → „Włącz na tym urządzeniu” i zezwól na lokalizację.'],
     ],
   },
   pc: {
-    label: '💻 Komputer',
+    label: `${ic('laptop')} Komputer`,
     steps: [
-      ['🧭', 'Otwórz link w <b>Chrome</b> lub <b>Edge</b>', ''],
-      ['⊕', 'Kliknij ikonę <b>instalacji</b> w pasku adresu', 'Monitor ze strzałką po prawej stronie adresu – albo menu ⋮ → „Zainstaluj Na Moto”.'],
-      ['✅', 'Kliknij <b>„Zainstaluj”</b>', 'Na Moto otworzy się w osobnym oknie i trafi do menu Start / Docka.'],
+      [ic('navigation'), 'Otwórz link w <b>Chrome</b> lub <b>Edge</b>', ''],
+      ['⊕', 'Kliknij ikonę <b>instalacji</b> w pasku adresu', `Monitor ze strzałką po prawej stronie adresu – albo menu ⋮ → „Zainstaluj Na Moto”.`],
+      [ic('circle-check'), 'Kliknij <b>„Zainstaluj”</b>', 'Na Moto otworzy się w osobnym oknie i trafi do menu Start / Docka.'],
     ],
   },
 };
@@ -47,10 +48,10 @@ export function showInstallGuide() {
     const s = STEPS[tab];
     return `<div class="seg small" id="ig-tabs">${Object.entries(STEPS).map(([k, v]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${v.label}</button>`).join('')}</div>
       <ol class="ig-steps">${s.steps.map(([ic, t, d], i) => `<li><span class="ig-ic">${ic}</span><span><b class="ig-n">${i + 1}.</b> ${t}${d ? `<small>${d}</small>` : ''}</span></li>`).join('')}</ol>
-      ${installEvt && tab !== 'ios' ? '<button class="btn primary block" id="ig-now">📲 Zainstaluj teraz</button>' : ''}
+      ${installEvt && tab !== 'ios' ? `<button class="btn primary block" id="ig-now">${ic('download')} Zainstaluj teraz</button>` : ''}
       ${inAppBrowser() ? '<p class="notice small">Ta strona jest otwarta wewnątrz innej aplikacji – najpierw otwórz ją w Safari (iPhone) albo Chrome (Android).</p>' : ''}`;
   };
-  return modal(`<h3>📲 Zainstaluj Na Moto</h3>
+  return modal(`<h3>${ic('download')} Zainstaluj Na Moto</h3>
     ${mascotSays('Wrzuć mnie na ekran telefonu – dam znać, jak ekipa ruszy w trasę!', { size: 70, mood: 'wink' })}
     <div id="ig-body">${render()}</div>
     <div class="modal-actions"><button class="btn" data-result="ok">Zamknij</button></div>`,

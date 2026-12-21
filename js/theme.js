@@ -1,4 +1,5 @@
 // Tryb jasny / ciemny / jak w systemie
+import { ic } from './icons.js';
 import { $, $$ } from './ui.js';
 
 const KEY = 'nm_theme';
@@ -10,9 +11,9 @@ export function applyTheme(t = get()) {
   const d = resolve(t);
   document.documentElement.dataset.theme = d;
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.content = d === 'light' ? '#EEF0F4' : '#0E1014';
+  if (meta) meta.content = d === 'light' ? '#F1F2F5' : '#0B0C0F';
   $$('#theme-seg button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-  $$('.theme-quick, .theme-quick-side').forEach((b) => { b.textContent = d === 'light' ? '☀️' : '🌙'; });
+  $$('.theme-quick, .theme-quick-side').forEach((b) => { b.innerHTML = ic(d === 'light' ? /*ic*/'sun' : 'moon'); });
   document.dispatchEvent(new CustomEvent('themechange', { detail: d }));
 }
 

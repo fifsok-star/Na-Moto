@@ -57,7 +57,7 @@ export async function confirmBox(title, text, okLabel = 'Tak', danger = false) {
 }
 
 // Ikonki krętości (pół-winkle obsługiwane)
-const W_ON = '#FF7A1A', W_OFF = '#3A3F4D';
+const W_ON = '#FF7A1A', W_OFF = 'var(--line)';
 function wIcon(fill, half) {
   const id = 'h' + Math.random().toString(36).slice(2, 7);
   const grad = half ? `<defs><linearGradient id="${id}"><stop offset=".5" stop-color="${W_ON}"/><stop offset=".5" stop-color="${W_OFF}"/></linearGradient></defs>` : '';
