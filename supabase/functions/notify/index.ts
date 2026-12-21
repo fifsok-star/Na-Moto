@@ -48,8 +48,9 @@ async function build(table: string, id: string) {
     return { kind: "invites", to: [user], title: `📨 Zaproszenie: ${r.title}`, body: `${await name(i.invited_by)} zaprasza Cię na przejazd · ${r.meet_name}`, url: `#ride=${ride}`, tag: `ride-${ride}` };
   }
   if (table === "reminder") {
-    const { data: r } = await sb.from("rides").select("id, title, depart_at, meet_name").eq("id", id).single();
-    if (!r) return null;
+    const { data: r } = await sb.from("rides").select("id, title, depart_at, meet_name, reminder_sent_at").eq("id", id).single();
+    // tylko prawdziwe przypomnienie z harmonogramu (≤ 25 h przed wyjazdem)
+    if (!r || !r.reminder_sent_at || new Date(r.depart_at).getTime() - Date.now() > 25 * 3600e3) return null;
     const when = new Date(r.depart_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", hour: "2-digit", minute: "2-digit" });
     return { kind: "reminders", to: await members(id), title: `⏰ ${r.title} – ${when}`, body: `Zbiórka: ${r.meet_name}. Potwierdź w aplikacji, czy na pewno jedziesz 👉`, url: `#ride=${id}&confirm=1`, tag: `ride-${id}` };
   }
@@ -58,6 +59,8 @@ async function build(table: string, id: string) {
     return { kind: "admin", to, title: "🛡️ Nowe konto do zatwierdzenia", body: `${await name(id)} czeka na akceptację`, url: "#admin", tag: "admin" };
   }
   if (table === "approved") {
+    const { data: p } = await sb.from("profiles").select("status").eq("id", id).single();
+    if (p?.status !== "approved") return null;
     return { kind: "account", to: [id], title: "✅ Konto zatwierdzone", body: "Witaj w Na Moto! Możesz już planować trasy i dołączać do przejazdów.", url: "#", tag: "account" };
   }
   return null;
@@ -68,12 +71,13 @@ Deno.serve(async (req) => {
   const keys = await vapid();
   if (req.method === "GET") return out({ publicKey: keys.publicKey });
   const { table, id } = await req.json();
-  if (!table || !id) return out({ error: "brak danych" });
+  if (typeof table !== "string" || typeof id !== "string" || id.length > 80) return out({ error: "brak danych" });
+  // najpierw sprawdź, czy zdarzenie naprawdę istnieje – fałszywe wywołania niczego nie blokują
+  const ev = await build(table, id);
+  if (!ev || !ev.to.length) return out({ sent: 0 });
   // każde zdarzenie wysyłamy tylko raz
   const { error: dup } = await sb.from("push_log").insert({ key: `${table}:${id}` });
   if (dup) return out({ skipped: true });
-  const ev = await build(table, String(id));
-  if (!ev || !ev.to.length) return out({ sent: 0 });
   const { data: profs } = await sb.from("profiles").select("id, settings").in("id", ev.to);
   const users = (profs ?? []).filter((p) => p.settings?.notify?.[ev.kind] !== false).map((p) => p.id);
   const { data: subs } = await sb.from("push_subscriptions").select("*").in("user_id", users);
