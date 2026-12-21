@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Na Moto – kręte trasy motocyklowe</title>
+  <meta name="description" content="Planowanie krętych tras motocyklowych i wspólne przejazdy ze znajomymi.">
+  <meta name="theme-color" content="#0E1014">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Na Moto">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ============ EKRAN LOGOWANIA ============ -->
+<section id="auth" class="screen" hidden>
+  <div class="auth-hero"><img src="img/hero.svg" alt=""></div>
+  <div class="auth-card">
+    <div class="brand"><img src="icons/logo.svg" alt=""><div><h1>Na Moto</h1><p>Kręte trasy. Wspólne przejazdy.</p></div></div>
+
+    <div id="auth-setup" hidden class="notice">
+      <b>Aplikacja nie jest jeszcze połączona z bazą.</b>
+      Uzupełnij plik <code>js/config.js</code> adresem i kluczem <code>anon</code> z Supabase (instrukcja w README).
+    </div>
+
+    <form id="login-form" class="stack">
+      <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+      <label>Hasło<input type="password" name="password" autocomplete="current-password" required minlength="6"></label>
+      <button class="btn primary" type="submit">Zaloguj się</button>
+      <div class="row between small">
+        <a href="#" data-auth="register">Załóż konto</a>
+        <a href="#" data-auth="reset">Nie pamiętam hasła</a>
+      </div>
+    </form>
+
+    <form id="register-form" class="stack" hidden>
+      <label>Ksywka (widoczna dla innych)<input name="display_name" required maxlength="40"></label>
+      <label>Motocykl (opcjonalnie)<input name="bike" maxlength="60" placeholder="np. Yamaha MT-07"></label>
+      <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+      <label>Hasło (min. 8 znaków)<input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="btn primary" type="submit">Załóż konto</button>
+      <p class="small muted">Nowe konto musi zatwierdzić administrator, zanim zobaczysz trasy i przejazdy.</p>
+      <a href="#" class="small" data-auth="login">← Mam już konto</a>
+    </form>
+
+    <form id="reset-form" class="stack" hidden>
+      <label>E-mail<input type="email" name="email" required></label>
+      <button class="btn primary" type="submit">Wyślij link do zmiany hasła</button>
+      <a href="#" class="small" data-auth="login">← Wróć do logowania</a>
+    </form>
+
+    <form id="newpass-form" class="stack" hidden>
+      <label>Nowe hasło<input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
+      <button class="btn primary" type="submit">Zapisz nowe hasło</button>
+    </form>
+
+    <div id="pending" class="stack center" hidden>
+      <div class="pending-icon">⏳</div>
+      <h2>Czekasz na akceptację</h2>
+      <p class="muted">Admin musi zatwierdzić Twoje konto. Daj znać koledze, który prowadzi aplikację.</p>
+      <button class="btn" id="pending-refresh">Sprawdź ponownie</button>
+      <button class="btn ghost" data-action="logout">Wyloguj</button>
+    </div>
+    <div id="blocked" class="stack center" hidden>
+      <div class="pending-icon">⛔</div>
+      <h2>Konto zablokowane</h2>
+      <p class="muted">Skontaktuj się z administratorem.</p>
+      <button class="btn ghost" data-action="logout">Wyloguj</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APLIKACJA ============ -->
+<section id="app" class="screen" hidden>
+
+  <!-- PLANOWANIE -->
+  <div id="view-plan" class="view">
+    <div id="map"></div>
+
+    <div id="planner" class="panel">
+      <div class="panel-head">
+        <div class="seg" id="plan-mode">
+          <button data-mode="ab" class="on">🏁 Do celu</button>
+          <button data-mode="loop">🔄 Przejażdżka</button>
+        </div>
+        <button class="icon-btn" id="planner-toggle" aria-label="Zwiń panel">▴</button>
+      </div>
+
+      <div class="panel-body">
+        <div id="ab-fields">
+          <div id="points"></div>
+          <button class="link" id="add-stop">+ Dodaj przystanek</button>
+        </div>
+
+        <div id="loop-fields" hidden>
+          <div class="place-field" data-role="loopstart"></div>
+          <div class="seg small" id="loop-kind">
+            <button data-kind="distance" class="on">Dystans</button>
+            <button data-kind="time">Czas</button>
+            <button data-kind="radius">Promień</button>
+          </div>
+          <div class="slider">
+            <input type="range" id="loop-value" min="30" max="400" step="10" value="120">
+            <output id="loop-out">120 km</output>
+          </div>
+          <div class="chips" id="loop-dir">
+            <span class="muted small">Kierunek:</span>
+            <button data-dir="" class="on">Dowolny</button>
+            <button data-dir="0">Pn</button>
+            <button data-dir="90">Wsch</button>
+            <button data-dir="180">Pd</button>
+            <button data-dir="270">Zach</button>
+          </div>
+        </div>
+
+        <div class="chips" id="style">
+          <button data-style="fast">⚡ Najszybciej</button>
+          <button data-style="curvy" class="on">〰️ Kręto</button>
+          <button data-style="extra">🌀 Bardzo kręto</button>
+        </div>
+        <div class="row wrap small">
+          <label class="check"><input type="checkbox" id="avoid-tolls" checked> Bez płatnych</label>
+          <label class="check"><input type="checkbox" id="avoid-ferries"> Bez promów</label>
+        </div>
+        <button class="btn primary block" id="go">Wyznacz trasę</button>
+      </div>
+    </div>
+
+    <div class="map-tools">
+      <button class="fab" id="locate" title="Moja lokalizacja">◎</button>
+      <button class="fab" id="layers" title="Warstwy mapy">▦</button>
+    </div>
+
+    <div id="sheet" class="sheet" hidden>
+      <div class="grab"></div>
+      <div id="sheet-content"></div>
+    </div>
+  </div>
+
+  <!-- PRZEJAZDY -->
+  <div id="view-rides" class="view page" hidden>
+    <header class="page-head"><h2>Wspólne przejazdy</h2><button class="icon-btn" id="rides-refresh">↻</button></header>
+    <div id="rides-list" class="list"></div>
+  </div>
+
+  <!-- MOJE TRASY -->
+  <div id="view-routes" class="view page" hidden>
+    <header class="page-head"><h2>Moje trasy</h2></header>
+    <div id="routes-list" class="list"></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="view-admin" class="view page" hidden>
+    <header class="page-head"><h2>Konta użytkowników</h2><button class="icon-btn" id="admin-refresh">↻</button></header>
+    <div id="admin-list" class="list"></div>
+  </div>
+
+  <!-- PROFIL -->
+  <div id="view-profile" class="view page" hidden>
+    <header class="page-head"><h2>Profil</h2></header>
+    <form id="profile-form" class="card stack">
+      <label>Ksywka<input name="display_name" required maxlength="40"></label>
+      <label>Motocykl<input name="bike" maxlength="60"></label>
+      <button class="btn primary" type="submit">Zapisz</button>
+    </form>
+    <div class="card stack">
+      <button class="btn" id="install-btn" hidden>📲 Zainstaluj aplikację</button>
+      <p class="small muted" id="install-hint">Na iPhonie: Udostępnij → „Do ekranu początkowego”.</p>
+      <button class="btn ghost" data-action="logout">Wyloguj</button>
+    </div>
+    <p class="small muted center">Mapy © OpenStreetMap · trasy: openrouteservice · miejsca: Overpass</p>
+  </div>
+
+  <nav class="tabbar">
+    <button data-view="plan" class="on"><span>🗺️</span>Planuj</button>
+    <button data-view="rides"><span>🏍️</span>Przejazdy</button>
+    <button data-view="routes"><span>⭐</span>Trasy</button>
+    <button data-view="admin" hidden><span>🛡️</span>Admin<i class="badge" id="admin-badge" hidden></i></button>
+    <button data-view="profile"><span>👤</span>Profil</button>
+  </nav>
+</section>
+
+<!-- SZCZEGÓŁY PRZEJAZDU -->
+<section id="ride" class="overlay" hidden>
+  <header class="page-head">
+    <button class="icon-btn" id="ride-close">←</button>
+    <h2 id="ride-title">Przejazd</h2>
+    <span></span>
+  </header>
+  <div class="seg tabs" id="ride-tabs">
+    <button data-tab="info" class="on">Info</button>
+    <button data-tab="chat">Chat <i class="badge" id="chat-badge" hidden></i></button>
+  </div>
+  <div id="ride-info" class="ride-pane"></div>
+  <div id="ride-chat" class="ride-pane chat" hidden>
+    <div id="chat-msgs"></div>
+    <form id="chat-form">
+      <input name="body" placeholder="Napisz wiadomość…" autocomplete="off" maxlength="2000">
+      <button class="btn primary" type="submit">➤</button>
+    </form>
+  </div>
+</section>
+
+<!-- MODAL -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

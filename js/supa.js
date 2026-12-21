@@ -1,0 +1,150 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+export const configured = !SUPABASE_URL.includes('TWOJ-PROJEKT') && !SUPABASE_ANON_KEY.startsWith('TWOJ');
+
+export const sb = configured
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
+  : null;
+
+export async function currentUser() {
+  const { data } = await sb.auth.getSession();
+  return data.session?.user ?? null;
+}
+
+export async function loadProfile(uid) {
+  const { data, error } = await sb.from('profiles').select('*').eq('id', uid).single();
+  if (error) throw error;
+  return data;
+}
+
+export async function signUp(email, password, displayName, bike) {
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { display_name: displayName, bike }, emailRedirectTo: location.origin + location.pathname },
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function signIn(email, password) {
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export const signOut = () => sb.auth.signOut();
+
+export async function resetPassword(email) {
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) throw error;
+}
+
+// Wywołanie OpenRouteService przez Edge Function (klucz ukryty po stronie serwera)
+export async function orsDirections(body) {
+  const { data, error } = await sb.functions.invoke('route', { body: { profile: 'driving-car', body } });
+  if (error) {
+    let msg = error.message;
+    try {
+      const j = await error.context.json();
+      msg = j?.error?.message || j?.error || msg;
+    } catch { /* brak treści */ }
+    throw new Error(typeof msg === 'string' ? msg : 'Błąd wyznaczania trasy');
+  }
+  return typeof data === 'string' ? JSON.parse(data) : data;
+}
+
+// ---------- Trasy ----------
+export async function saveRoute(r) {
+  const { data, error } = await sb.from('routes').insert(r).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function myRoutes(uid) {
+  const { data, error } = await sb.from('routes').select('id,name,kind,distance_m,duration_s,winkle,is_public,created_at')
+    .eq('owner', uid).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+export async function getRoute(id) {
+  const { data, error } = await sb.from('routes').select('*').eq('id', id).single();
+  if (error) throw error;
+  return data;
+}
+export async function deleteRoute(id) {
+  const { error } = await sb.from('routes').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ---------- Przejazdy ----------
+export async function createRide(ride) {
+  const { data, error } = await sb.from('rides').insert(ride).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function listRides() {
+  const since = new Date(Date.now() - 12 * 3600e3).toISOString();
+  const { data, error } = await sb.from('rides')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(distance_m,duration_s,winkle,kind), ride_participants(user_id)')
+    .gte('depart_at', since).order('depart_at');
+  if (error) throw error;
+  return data;
+}
+export async function getRide(id) {
+  const { data, error } = await sb.from('rides')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, profile:profiles(display_name,bike))')
+    .eq('id', id).single();
+  if (error) throw error;
+  return data;
+}
+export async function joinRide(rideId, uid) {
+  const { error } = await sb.from('ride_participants').insert({ ride_id: rideId, user_id: uid });
+  if (error) throw error;
+}
+export async function leaveRide(rideId, uid) {
+  const { error } = await sb.from('ride_participants').delete().eq('ride_id', rideId).eq('user_id', uid);
+  if (error) throw error;
+}
+export async function deleteRide(id) {
+  const { error } = await sb.from('rides').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ---------- Chat ----------
+export async function loadMessages(rideId) {
+  const { data, error } = await sb.from('messages')
+    .select('id, body, created_at, user_id, profile:profiles(display_name)')
+    .eq('ride_id', rideId).order('created_at').limit(500);
+  if (error) throw error;
+  return data;
+}
+export async function sendMessage(rideId, uid, body) {
+  const { error } = await sb.from('messages').insert({ ride_id: rideId, user_id: uid, body });
+  if (error) throw error;
+}
+export function subscribeMessages(rideId, onInsert) {
+  const ch = sb.channel('chat-' + rideId)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `ride_id=eq.${rideId}` },
+      (p) => onInsert(p.new))
+    .subscribe();
+  return () => sb.removeChannel(ch);
+}
+
+// ---------- Admin ----------
+export async function listUsers() {
+  const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+export async function setUserStatus(id, status) {
+  const { error } = await sb.rpc('set_user_status', { target: id, new_status: status });
+  if (error) throw error;
+}
+export async function setUserAdmin(id, makeAdmin) {
+  const { error } = await sb.rpc('set_user_admin', { target: id, make_admin: makeAdmin });
+  if (error) throw error;
+}
+export async function updateProfile(id, fields) {
+  const { error } = await sb.from('profiles').update(fields).eq('id', id);
+  if (error) throw error;
+}

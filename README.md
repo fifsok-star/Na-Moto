@@ -1,0 +1,102 @@
+# 🏍️ Na Moto
+
+Aplikacja PWA dla paczki znajomych: planowanie **krętych tras motocyklowych** (w stylu Calimoto) i **wspólne przejazdy** z czatem.
+
+![logo](icons/icon-192.png)
+
+## Co potrafi
+
+- **Trasa do celu**: start, przystanki i cel. Do wyboru styl *Najszybciej*, *Kręto* albo *Bardzo kręto*. Aplikacja liczy kilka wariantów z objazdami i ocenia każdy pod kątem krętości (1–5 „winkli”), udziału szybkich dróg, szutrów i jazdy przez miasto.
+- **Przejażdżka z domu**: pętla na zadany **dystans**, **czas** albo w **promieniu** X km, opcjonalnie w wybranym kierunku.
+- **Ciekawe po drodze**: punkty widokowe, zamki, zabytki, przyroda, muzea, kawa i stacje paliw wzdłuż trasy. Jednym kliknięciem dodajesz miejsce do trasy, a ona się przelicza.
+- **Eksport**: Google Maps (do 9 punktów pośrednich), Mapy.com (do 15), plik **GPX** (Calimoto, OsmAnd, Garmin, TomTom…). Punkty pośrednie są dobierane tak, żeby nawigacja poprowadziła tą samą krętą drogą.
+- **Wspólne przejazdy**: trasa publiczna z miejscem zbiórki i godziną. Inni dołączają jednym przyciskiem, a od razu powstaje **czat na żywo** dla uczestników.
+- **Konta zatwierdzane przez admina**: każdy może się zarejestrować w aplikacji, ale dopóki admin nie zatwierdzi konta, nic nie widzi.
+- **PWA**: instaluje się na telefonie jak zwykła aplikacja (Android, iPhone, Windows).
+
+## Bezpieczeństwo: dlaczego repozytorium może być publiczne
+
+| Co | Gdzie leży | Czy jest w repo? |
+|---|---|---|
+| Konta, hasła, e-maile | Supabase (Auth) | ❌ nie |
+| Trasy, przejazdy, czat | Baza Supabase, chroniona przez Row Level Security | ❌ nie |
+| Klucz OpenRouteService | Sekret Edge Function w Supabase | ❌ nie |
+| `SUPABASE_URL` + klucz `anon` | `js/config.js` | ✅ tak, bo są publiczne z założenia |
+
+Klucz `anon` sam nic nie daje: baza wpuszcza tylko zalogowanych i **zatwierdzonych** użytkowników. Nigdy nie wklejaj do repo klucza **`service_role`**.
+
+---
+
+## Uruchomienie (ok. 20 minut, wszystko za darmo)
+
+### 1. Supabase (baza + konta)
+1. Załóż konto na [supabase.com](https://supabase.com) i utwórz projekt (region np. *Central EU – Frankfurt*).
+2. **SQL Editor → New query**: wklej całą zawartość `supabase/schema.sql` i kliknij **Run**.
+3. **Authentication → Sign In / Providers → Email**: zostaw włączone. Polecam **wyłączyć „Confirm email”**, bo i tak zatwierdzasz konta ręcznie.
+4. **Authentication → URL Configuration → Site URL**: wpisz adres aplikacji z kroku 4 (np. `https://fifsok-star.github.io/Na-Moto/`).
+5. **Project Settings → API**: skopiuj *Project URL* i klucz *anon / publishable* do `js/config.js`.
+
+### 2. Klucz do wyznaczania tras (OpenRouteService)
+1. Załóż darmowe konto na [openrouteservice.org](https://openrouteservice.org/dev/#/signup) i skopiuj swój klucz API (*token*).
+2. W Supabase: **Edge Functions → Secrets** dodaj sekret `ORS_API_KEY` = Twój klucz.
+
+### 3. Funkcja pośrednicząca `route`
+W Supabase: **Edge Functions → Deploy a new function → Via Editor**, nazwij ją `route`, wklej zawartość `supabase/functions/route/index.ts` i kliknij **Deploy**.
+
+Albo z terminala:
+```bash
+npx supabase login
+npx supabase link --project-ref TWOJ_REF
+npx supabase functions deploy route
+```
+
+### 4. GitHub Pages (hosting aplikacji)
+Repozytorium → **Settings → Pages** → *Source: Deploy from a branch* → `main` / `/ (root)` → **Save**.
+Po minucie aplikacja działa pod `https://fifsok-star.github.io/Na-Moto/`.
+
+### 5. Pierwszy admin
+Zarejestruj się w aplikacji, potem w Supabase **SQL Editor** uruchom (podmień e-mail):
+```sql
+update public.profiles set status = 'approved', is_admin = true
+where id = (select id from auth.users where email = 'twoj@email.pl');
+```
+Od teraz zakładka **🛡️ Admin** pokazuje nowe rejestracje, a Ty je **zatwierdzasz** albo **odrzucasz**. Możesz też nadać uprawnienia admina komuś jeszcze.
+
+### 6. Instalacja na telefonie
+- **Android / Chrome**: menu ⋮ → *Zainstaluj aplikację* (albo przycisk w zakładce Profil).
+- **iPhone / Safari**: Udostępnij → *Do ekranu początkowego*.
+
+---
+
+## Limity darmowych usług
+
+- **OpenRouteService**: ok. 2000 tras dziennie. Jedno planowanie „kręte” zużywa 3–6 zapytań, więc dla kilku osób to aż nadto.
+- **Supabase Free**: 500 MB bazy i 50 000 aktywnych użytkowników miesięcznie. Projekt nieużywany przez tydzień jest wstrzymywany; wznawiasz go jednym kliknięciem w panelu.
+- **Mapy i ciekawe miejsca**: OpenStreetMap, CARTO, Overpass i Photon są darmowe, bez kluczy, z zasadą rozsądnego użycia.
+
+## Jak działa „krętość”
+
+OpenRouteService nie ma profilu motocyklowego, dlatego aplikacja:
+1. liczy trasę bazową i warianty z objazdami (punkty przesunięte w bok od prostej linii),
+2. dla każdego wariantu liczy sumę zakrętów na kilometr, udział szybkich dróg, szutrów i ulic w mieście,
+3. pokazuje najlepsze 3 warianty z oceną 1–5.
+
+Pętle powstają na elipsie wokół startu: kilka kierunków, potem dopasowanie długości do zadanego dystansu albo czasu.
+
+## Struktura
+
+```
+index.html              – interfejs
+css/app.css             – wygląd
+js/app.js               – logowanie, nawigacja, admin, profil
+js/planner.js           – planowanie, warianty, ciekawe miejsca, eksport
+js/routing.js           – algorytm krętych tras i pętli
+js/rides.js             – wspólne przejazdy i czat
+js/geo.js, export.js, pois.js, geocode.js, map.js, ui.js, supa.js
+js/config.js            – adres i publiczny klucz Supabase
+sw.js, manifest.webmanifest – PWA
+supabase/schema.sql     – baza, uprawnienia, triggery
+supabase/functions/route – pośrednik do OpenRouteService
+```
+
+Po zmianie plików podbij `VERSION` w `sw.js`, żeby telefony pobrały nową wersję.

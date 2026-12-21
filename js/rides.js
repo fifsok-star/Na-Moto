@@ -1,0 +1,239 @@
+// Wspólne przejazdy: lista, szczegóły, dołączanie, chat na żywo
+/* global L */
+import { $, $$, esc, toast, errMsg, winkles, avatar, fmtDate, loading, confirmBox } from './ui.js';
+import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
+import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
+import { CATEGORIES } from './pois.js';
+import { fmtKm, fmtTime } from './geo.js';
+import * as api from './supa.js';
+
+const R = { ctx: null, ride: null, unsub: null, map: null, names: {}, unread: 0, tab: 'info' };
+
+export function initRides(ctx) {
+  R.ctx = ctx;
+  $('#rides-refresh').addEventListener('click', loadRides);
+  $('#ride-close').addEventListener('click', closeRide);
+  $$('#ride-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  $('#chat-form').addEventListener('submit', sendChat);
+  window.addEventListener('popstate', () => { if (!$('#ride').hidden) closeRide(true); });
+}
+
+export async function loadRides() {
+  const box = $('#rides-list');
+  box.innerHTML = loading('Wczytuję przejazdy…');
+  try {
+    const rides = await api.listRides();
+    if (!rides.length) {
+      box.innerHTML = `<div class="empty"><span class="ico">🏍️</span><b>Nikt jeszcze nie zaprasza na przejazd</b>
+        <p>Wyznacz trasę w „Planuj” i kliknij „Utwórz wspólny przejazd”.</p></div>`;
+      return;
+    }
+    const uid = R.ctx.user.id;
+    box.innerHTML = rides.map((r) => {
+      const d = new Date(r.depart_at);
+      const n = r.ride_participants?.length || 0;
+      const joined = r.ride_participants?.some((p) => p.user_id === uid);
+      const full = r.max_riders && n >= r.max_riders;
+      const past = d < new Date();
+      const tag = past ? '<span class="tag past">trwa / minął</span>' : joined ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">brak miejsc</span>' : '';
+      return `<div class="ride-card" data-id="${r.id}">
+        <div class="date"><b>${d.getDate()}</b><span>${d.toLocaleString('pl-PL', { month: 'short' })}</span><span>${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
+        <div class="body">
+          <h3>${esc(r.title)}</h3>
+          <div class="meta"><span>📍 ${esc(r.meet_name)}</span><span>👤 ${esc(r.organizer_profile?.display_name || '?')}</span></div>
+          <div class="meta">${r.route ? `<span>${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)}</span>${r.route.winkle ? winkles(+r.route.winkle) : ''}` : ''}
+            <span>👥 ${n}${r.max_riders ? '/' + r.max_riders : ''}</span> ${tag}</div>
+        </div></div>`;
+    }).join('');
+    $$('.ride-card', box).forEach((c) => c.addEventListener('click', () => openRide(c.dataset.id)));
+  } catch (e) {
+    box.innerHTML = `<div class="notice">${esc(errMsg(e))}</div>`;
+  }
+}
+
+function setTab(t) {
+  R.tab = t;
+  $$('#ride-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  $('#ride-info').hidden = t !== 'info';
+  $('#ride-chat').hidden = t !== 'chat';
+  if (t === 'chat') { R.unread = 0; $('#chat-badge').hidden = true; scrollChat(); }
+  else R.map?.invalidateSize();
+}
+
+export async function openRide(id, tab = 'info') {
+  $('#ride').hidden = false;
+  history.pushState({ ride: id }, '');
+  $('#ride-title').textContent = 'Przejazd';
+  $('#ride-info').innerHTML = loading();
+  $('#chat-msgs').innerHTML = '';
+  setTab('info');
+  try {
+    R.ride = await api.getRide(id);
+    renderRide();
+    setTab(tab);
+  } catch (e) {
+    $('#ride-info').innerHTML = `<div class="notice">${esc(errMsg(e))}</div>`;
+  }
+}
+
+function closeRide(fromPop) {
+  $('#ride').hidden = true;
+  R.unsub?.(); R.unsub = null;
+  R.map?.remove(); R.map = null;
+  R.ride = null;
+  if (!fromPop && history.state?.ride) history.back();
+  if (!$('#view-rides').hidden) loadRides();
+}
+
+function isMember() {
+  return R.ride?.ride_participants?.some((p) => p.user_id === R.ctx.user.id);
+}
+
+function renderRide() {
+  const r = R.ride;
+  const uid = R.ctx.user.id;
+  R.names = {};
+  r.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name || '?'; });
+  const member = isMember();
+  const organizer = r.organizer === uid;
+  const n = r.ride_participants.length;
+  const full = r.max_riders && n >= r.max_riders;
+  const route = r.route;
+  $('#ride-title').textContent = r.title;
+
+  const routeObj = route ? { coords: route.geometry, distance: route.distance_m, duration: route.duration_s } : null;
+  const stops = route?.points?.stops || [];
+  const must = [...(route?.kind === 'ab' ? stops.slice(1, -1) : []).map((s) => [s.lon, s.lat]), ...(route?.pois || []).map((p) => [p.lon, p.lat])];
+
+  $('#ride-info').innerHTML = `
+    <div id="ride-map"></div>
+    <div class="card stack">
+      <div class="row between"><b>🗓️ ${esc(fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</b></div>
+      <div>📍 Zbiórka: <b>${esc(r.meet_name)}</b></div>
+      <div class="row wrap">
+        <a class="btn sm" target="_blank" rel="noopener" href="${googleNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Google</a>
+        <a class="btn sm" target="_blank" rel="noopener" href="${mapyNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Mapy.com</a>
+      </div>
+      <div class="muted small">Organizator: ${esc(r.organizer_profile?.display_name || '?')}</div>
+      ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
+    </div>
+    ${route ? `<div class="stats">
+      <div class="stat"><b>${fmtKm(route.distance_m)}</b><span>dystans</span></div>
+      <div class="stat"><b>${fmtTime(route.duration_s)}</b><span>czas jazdy</span></div>
+      <div class="stat"><b>${route.winkle ? String(route.winkle).replace('.', ',') : '–'}/5</b><span>krętość</span></div>
+      <div class="stat"><b>${n}${r.max_riders ? '/' + r.max_riders : ''}</b><span>jedzie</span></div>
+    </div>
+    <div class="actions">
+      <a class="btn" target="_blank" rel="noopener" href="${googleMapsUrl(routeObj, must)}">🧭 Google Maps</a>
+      <a class="btn" target="_blank" rel="noopener" href="${mapyComUrl(routeObj, must)}">🗺️ Mapy.com</a>
+      <button class="btn wide" id="ride-gpx">📥 Plik GPX</button>
+    </div>` : ''}
+    <div class="section-title">👥 Uczestnicy</div>
+    <div class="people">${r.ride_participants.map((p) => `<span class="person">${avatar(p.profile?.display_name, p.user_id)}<span>${esc(p.profile?.display_name || '?')}${p.profile?.bike ? `<br><small class="muted">${esc(p.profile.bike)}</small>` : ''}</span></span>`).join('')}</div>
+    <div class="stack" style="margin-top:16px">
+      ${member
+        ? (organizer ? '' : '<button class="btn" id="ride-leave">Rezygnuję z przejazdu</button>')
+        : `<button class="btn primary" id="ride-join" ${full ? 'disabled' : ''}>${full ? 'Brak wolnych miejsc' : '🏍️ Dołączam!'}</button>`}
+      ${organizer || R.ctx.profile.is_admin ? '<button class="btn ghost danger" id="ride-delete">Usuń przejazd</button>' : ''}
+    </div>`;
+
+  // Mapa
+  R.map?.remove();
+  R.map = createMap($('#ride-map'));
+  const layer = L.layerGroup().addTo(R.map);
+  if (route) {
+    const line = drawRoute(layer, route.geometry);
+    const s = route.geometry[0], e = route.geometry[route.geometry.length - 1];
+    L.marker([s[1], s[0]], { icon: pinIcon('start') }).addTo(layer);
+    if (route.kind === 'ab') L.marker([e[1], e[0]], { icon: pinIcon('end') }).addTo(layer);
+    (route.pois || []).forEach((p) => {
+      const c = CATEGORIES[p.cat] || CATEGORIES.history;
+      L.marker([p.lat, p.lon], { icon: poiIcon(c.icon, c.color) }).bindTooltip(esc(p.name)).addTo(layer);
+    });
+    R.map.fitBounds(line.getBounds(), { padding: [20, 20] });
+  } else R.map.setView([r.meet_lat, r.meet_lon], 12);
+  L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
+
+  $('#ride-gpx')?.addEventListener('click', () => shareOrDownloadGpx(r.title, toGpx(r.title, routeObj, stops.slice(1, route.kind === 'ab' ? -1 : undefined), route.pois || [])));
+  $('#ride-join')?.addEventListener('click', async () => {
+    try { await api.joinRide(r.id, uid); toast('Jedziesz! Chat jest już dostępny.'); R.ride = await api.getRide(r.id); renderRide(); setTab('chat'); }
+    catch (e) { toast(errMsg(e), true); }
+  });
+  $('#ride-leave')?.addEventListener('click', async () => {
+    if (!(await confirmBox('Rezygnujesz?', 'Stracisz dostęp do chatu tego przejazdu.', 'Rezygnuję', true))) return;
+    try { await api.leaveRide(r.id, uid); R.ride = await api.getRide(r.id); renderRide(); toast('Wypisano z przejazdu'); }
+    catch (e) { toast(errMsg(e), true); }
+  });
+  $('#ride-delete')?.addEventListener('click', async () => {
+    if (!(await confirmBox('Usunąć przejazd?', 'Zniknie razem z chatem. Tego nie da się cofnąć.', 'Usuń', true))) return;
+    try { await api.deleteRide(r.id); toast('Przejazd usunięty'); closeRide(); }
+    catch (e) { toast(errMsg(e), true); }
+  });
+
+  setupChat();
+}
+
+// ---------------- Chat ----------------
+async function setupChat() {
+  R.unsub?.(); R.unsub = null;
+  const box = $('#chat-msgs');
+  const form = $('#chat-form');
+  if (!isMember()) {
+    box.innerHTML = `<div class="empty"><span class="ico">💬</span>Chat widzą tylko uczestnicy. Dołącz do przejazdu, żeby pisać.</div>`;
+    form.hidden = true;
+    return;
+  }
+  form.hidden = false;
+  box.innerHTML = loading('Wczytuję wiadomości…');
+  try {
+    const msgs = await api.loadMessages(R.ride.id);
+    msgs.forEach((m) => { if (m.profile?.display_name) R.names[m.user_id] = m.profile.display_name; });
+    box.innerHTML = '';
+    let lastDay = '';
+    for (const m of msgs) lastDay = appendMsg(m, lastDay);
+    box.dataset.lastDay = lastDay;
+    scrollChat();
+    const rideId = R.ride.id;
+    R.unsub = api.subscribeMessages(rideId, async (m) => {
+      if (!R.ride || R.ride.id !== rideId) return;
+      if (box.querySelector(`[data-mid="${m.id}"]`)) return;
+      if (!R.names[m.user_id]) {
+        // nowy uczestnik – odśwież listę imion
+        try { const fresh = await api.getRide(rideId); fresh.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name; }); } catch { /* ok */ }
+      }
+      box.dataset.lastDay = appendMsg(m, box.dataset.lastDay || '');
+      if (R.tab !== 'chat') { R.unread++; $('#chat-badge').textContent = R.unread; $('#chat-badge').hidden = false; }
+      else scrollChat();
+    });
+  } catch (e) {
+    box.innerHTML = `<div class="notice">${esc(errMsg(e))}</div>`;
+  }
+}
+
+function appendMsg(m, lastDay) {
+  const box = $('#chat-msgs');
+  const d = new Date(m.created_at);
+  const day = d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (day !== lastDay) box.insertAdjacentHTML('beforeend', `<div class="day-sep">${esc(day)}</div>`);
+  const mine = m.user_id === R.ctx.user.id;
+  box.insertAdjacentHTML('beforeend', `<div class="msg ${mine ? 'mine' : ''}" data-mid="${m.id}">
+    <div class="who">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
+    <p>${linkify(esc(m.body))}</p></div>`);
+  return day;
+}
+
+function linkify(s) {
+  return s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+}
+
+function scrollChat() { const b = $('#chat-msgs'); requestAnimationFrame(() => { b.scrollTop = b.scrollHeight; }); }
+
+async function sendChat(e) {
+  e.preventDefault();
+  const input = $('#chat-form input');
+  const body = input.value.trim();
+  if (!body || !R.ride) return;
+  input.value = '';
+  try { await api.sendMessage(R.ride.id, R.ctx.user.id, body); }
+  catch (err) { input.value = body; toast(errMsg(err), true); }
+}

@@ -1,0 +1,11 @@
+# Sekrety – nigdy do repo
+.env
+.env.*
+supabase/.env
+supabase/.temp/
+*.key
+
+# Systemowe
+.DS_Store
+Thumbs.db
+node_modules/
