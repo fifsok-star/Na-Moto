@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   const { body } = await req.json();
   const n = body?.coordinates?.length ?? 0;
   if (n < 1 || n > 50) return out(400, { error: "Od 1 do 50 punktów" });
-  const r = await fetch("https://api.openrouteservice.org/v2/directions/driving-car/geojson", {
+  const r = await fetch("https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson", {
     method: "POST",
     headers: { Authorization: Deno.env.get("ORS_API_KEY") ?? "", "Content-Type": "application/json" },
     body: JSON.stringify(body),
