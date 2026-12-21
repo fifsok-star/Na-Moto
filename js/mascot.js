@@ -1,0 +1,130 @@
+// Maskotka Na Moto (motocykl od przodu) do wstawiania w różnych miejscach + scena zbiórki
+import { esc } from './ui.js';
+import { avatarHtml } from './avatars.js';
+
+let uid = 0;
+/**
+ * mood: 'happy' (obie lampy), 'wink' (jedna lampa), 'sleep' (zgaszone, zamknięte), 'alert' (mruga)
+ */
+export function mascotSvg({ size = 90, mood = 'happy', lean = 0, cls = '' } = {}) {
+  const id = 'm' + (++uid);
+  const on = (side) => mood === 'happy' || mood === 'alert' || (mood === 'wink' && side === 'l');
+  const lamp = (x, side) => `
+    <g transform="translate(${x} 84)">
+      ${on(side) ? `<circle r="30" fill="url(#${id}g)"/>` : ''}
+      <circle r="20" fill="url(#${id}c)"/>
+      <circle r="15" fill="${on(side) ? '#FFF1C2' : '#2A2E39'}"/>
+      <circle r="7" fill="${on(side) ? '#fff' : '#3A3F4D'}"/>
+      ${on(side) ? '<circle cx="-5" cy="-6" r="3" fill="#fff"/>' : ''}
+      ${!on(side) ? '<path d="M-16 0 Q0 -12 16 0 L16 -16 L-16 -16 Z" fill="#FF7A1A"/>' : ''}
+    </g>`;
+  const smile = mood === 'sleep' ? 'M98 106 Q110 103 122 106' : 'M96 103 Q110 114 124 103';
+  return `<svg class="mascot-mini ${mood === 'alert' ? 'blink' : ''} ${cls}" viewBox="0 0 220 180" width="${size}" height="${Math.round(size * 0.82)}" aria-hidden="true"
+      style="--ml:${lean}deg">
+    <defs>
+      <radialGradient id="${id}g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFF4C9" stop-opacity=".9"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F4F8"/><stop offset=".5" stop-color="#9AA3B5"/><stop offset="1" stop-color="#E3E7EE"/></linearGradient>
+    </defs>
+    <g class="mm-body">
+      <rect x="96" y="118" width="28" height="58" rx="13" fill="#15171D"/>
+      <path d="M92 124 C 96 112 124 112 128 124 L 124 132 C 116 126 104 126 96 132 Z" fill="#FF7A1A"/>
+      <rect x="86" y="104" width="7" height="32" rx="3" fill="url(#${id}c)"/><rect x="127" y="104" width="7" height="32" rx="3" fill="url(#${id}c)"/>
+      <path d="M30 62 C 60 54 160 54 190 62" stroke="#2A2E39" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M46 58 L34 30" stroke="#9AA3B5" stroke-width="3"/><path d="M174 58 L186 30" stroke="#9AA3B5" stroke-width="3"/>
+      <ellipse cx="32" cy="24" rx="13" ry="9" fill="#2A2E39" stroke="#9AA3B5" stroke-width="2"/>
+      <ellipse cx="188" cy="24" rx="13" ry="9" fill="#2A2E39" stroke="#9AA3B5" stroke-width="2"/>
+      <path d="M76 52 L84 14 L136 14 L144 52 Z" fill="#9FD3FF" opacity=".35"/>
+      <path d="M60 64 C 70 50 150 50 160 64 L 156 104 C 140 116 80 116 64 104 Z" fill="#FF7A1A"/>
+      <path d="${smile}" stroke="#4A1E00" stroke-width="4" fill="none" stroke-linecap="round"/>
+      ${lamp(84, 'l')}${lamp(136, 'r')}
+      ${mood === 'sleep' ? '<text x="168" y="40" font-size="26" fill="#9AA3B5" font-family="sans-serif">z</text><text x="184" y="22" font-size="18" fill="#9AA3B5" font-family="sans-serif">z</text>' : ''}
+    </g>
+  </svg>`;
+}
+
+export function mascotSays(text, opts = {}) {
+  return `<div class="mascot-says ${opts.cls || ''}">${mascotSvg({ size: opts.size || 74, mood: opts.mood || 'happy', lean: opts.lean || 0 })}
+    <div class="bubble">${text}</div></div>`;
+}
+
+// ---------- scena zbiórki ----------
+const COLORS = ['#FF7A1A', '#2F7BFF', '#E53935', '#2E9E5B', '#7E57C2', '#FFC400', '#00ACC1', '#F06292'];
+const colorFor = (id) => { let h = 0; for (const c of id || '?') h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+
+function bikeSvg(color, flip) {
+  return `<svg class="sc-bike" viewBox="0 0 120 70" ${flip ? 'style="transform:scaleX(-1)"' : ''} aria-hidden="true">
+    <ellipse cx="60" cy="66" rx="52" ry="4" fill="#000" opacity=".35"/>
+    <circle cx="24" cy="50" r="15" fill="#15171D" stroke="#C9CED8" stroke-width="3"/><circle cx="24" cy="50" r="5" fill="#9AA3B5"/>
+    <circle cx="96" cy="50" r="15" fill="#15171D" stroke="#C9CED8" stroke-width="3"/><circle cx="96" cy="50" r="5" fill="#9AA3B5"/>
+    <path d="M24 50 L42 34 L70 32 L86 26 L96 50" stroke="#2A2E39" stroke-width="5" fill="none" stroke-linejoin="round"/>
+    <path d="M38 34 C 42 22 64 20 74 26 L 86 24 L 92 30 L 72 36 L 42 38 Z" fill="${color}"/>
+    <path d="M30 32 L52 30 L50 26 L32 27 Z" fill="#111"/>
+    <path d="M86 24 L92 12 L98 12" stroke="#9AA3B5" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="101" cy="30" r="4" fill="#FFF1C2" class="sc-light"/>
+    <path d="M28 44 L18 42" stroke="#555" stroke-width="3"/>
+  </svg>`;
+}
+
+// Esri World Imagery – zdjęcie satelitarne miejsca (bez klucza, z podpisem źródła)
+function satTiles(lat, lon, z = 18) {
+  const n = 2 ** z;
+  const xf = ((lon + 180) / 360) * n;
+  const yf = ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+  const x0 = Math.floor(xf), y0 = Math.floor(yf);
+  const offX = (xf - x0) * 256, offY = (yf - y0) * 256;
+  const tiles = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -2; dx <= 2; dx++) {
+      tiles.push(`<img alt="" loading="lazy" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y0 + dy}/${x0 + dx}"
+        style="left:calc(50% + ${dx * 256 - offX}px);top:calc(50% + ${dy * 256 - offY}px)">`);
+    }
+  }
+  return tiles.join('');
+}
+
+function countdown(t) {
+  const s = (new Date(t) - Date.now()) / 1000;
+  if (s <= 0) return s > -6 * 3600 ? '🏁 W trasie!' : 'Przejazd zakończony';
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return `Odjazd za ${d ? d + ' d ' : ''}${h ? h + ' h ' : ''}${d ? '' : m + ' min'}`.trim();
+}
+
+/** Scena: miejsce zbiórki (zdjęcie satelitarne) + uczestnicy przy motocyklach */
+export function meetScene(ride) {
+  const ps = ride.ride_participants || [];
+  const waiting = ps.filter((p) => !p.confirmed_at && p.user_id !== ride.organizer).map((p) => p.profile?.display_name).filter(Boolean);
+  const free = ride.max_riders ? Math.max(0, ride.max_riders - ps.length) : 0;
+  const past = new Date(ride.depart_at) < Date.now();
+  const order = [...ps].sort((a, b) => (a.user_id === ride.organizer ? -1 : b.user_id === ride.organizer ? 1 : 0));
+  const riders = order.map((p, i) => {
+    const name = p.profile?.display_name || '?';
+    const color = colorFor(p.user_id);
+    const org = p.user_id === ride.organizer;
+    const conf = p.confirmed_at || org;
+    return `<div class="sc-rider ${conf ? '' : 'waiting'}" style="--i:${i};--c:${color}">
+      <div class="sc-person"><span class="sc-head">${avatarHtml(name, p.user_id, p.profile?.avatar, 34)}</span><span class="sc-torso"></span>
+        ${org ? '<span class="sc-crown" title="Organizator">👑</span>' : conf ? '' : '<span class="sc-wait" title="Czeka na potwierdzenie">⏳</span>'}</div>
+      ${bikeSvg(color, i % 2 === 1)}
+      <div class="sc-name">${esc(name)}</div>
+    </div>`;
+  }).join('');
+  const ghosts = Array.from({ length: Math.min(free, 3) }, (_, k) => `<div class="sc-rider ghost" style="--i:${ps.length + k}">
+      <div class="sc-person"><span class="sc-head"><span class="avatar" style="width:34px;height:34px;background:#ffffff22">?</span></span><span class="sc-torso"></span></div>
+      ${bikeSvg('#ffffff33', false)}<div class="sc-name">wolne</div></div>`).join('');
+  const bubble = past ? 'Jedziemy! Szerokości 🤘'
+    : waiting.length ? `Zbieramy się! Czekamy na potwierdzenie: <b>${esc(waiting.slice(0, 3).join(', '))}${waiting.length > 3 ? ` +${waiting.length - 3}` : ''}</b>`
+      : ps.length > 1 ? 'Ekipa w komplecie – wszyscy potwierdzili! 🔥' : 'Czekam na ekipę – zaproś znajomych!';
+  return `<div class="meet-scene">
+    <div class="sc-sat">${satTiles(ride.meet_lat, ride.meet_lon)}</div>
+    <div class="sc-shade"></div>
+    <div class="sc-pin">📍 <b>${esc(ride.meet_name)}</b></div>
+    <div class="sc-count" data-depart="${esc(ride.depart_at)}">${countdown(ride.depart_at)}</div>
+    <div class="sc-host">${mascotSvg({ size: 72, mood: past ? 'happy' : waiting.length ? 'alert' : 'happy' })}<div class="bubble">${bubble}</div></div>
+    <div class="sc-lot">${riders}${ghosts}</div>
+    <div class="sc-attr">Zdjęcie: Esri, Maxar, Earthstar Geographics</div>
+  </div>`;
+}
+
+export function tickCountdowns(root = document) {
+  root.querySelectorAll('.sc-count[data-depart]').forEach((el) => { el.textContent = countdown(el.dataset.depart); });
+}

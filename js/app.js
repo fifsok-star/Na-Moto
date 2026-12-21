@@ -9,6 +9,10 @@ import { initSettings, refreshPush, refreshLocation } from './settings.js';
 import { initFeed, refresh as refreshFeed } from './feed.js';
 import { showInstallGuide, isStandalone } from './install.js';
 import { brandOptions } from './intercom.js';
+import { mascotSays } from './mascot.js';
+import { initTheme } from './theme.js';
+initTheme();
+$('#pending-mascot').innerHTML = mascotSays('Grzeję silnik… admin zaraz Cię wpuści!', { mood: 'sleep', size: 90, cls: 'center' });
 $$('.install-guide').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); showInstallGuide(); }));
 import { fmtKm, fmtTime } from './geo.js';
 

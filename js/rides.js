@@ -5,6 +5,7 @@ import { avatarHtml } from './avatars.js';
 import { REQ, intercomText, compatibility } from './intercom.js';
 import { startNav } from './nav.js';
 import { shapingPoints } from './geo.js';
+import { meetScene, tickCountdowns, mascotSays, mascotSvg } from './mascot.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
@@ -13,6 +14,7 @@ import { fmtKm, fmtTime } from './geo.js';
 import * as api from './supa.js';
 
 const R = { ctx: null, ride: null, unsub: null, map: null, names: {}, avatars: {}, unread: 0, tab: 'info' };
+setInterval(() => { if (!document.hidden && !$('#ride')?.hidden) tickCountdowns($('#ride')); }, 30000);
 
 export function initRides(ctx) {
   R.ctx = ctx;
@@ -29,7 +31,7 @@ export async function loadRides() {
   try {
     const rides = await api.listRides();
     if (!rides.length) {
-      box.innerHTML = `<div class="empty"><span class="ico">🏍️</span><b>Nikt jeszcze nie zaprasza na przejazd</b>
+      box.innerHTML = `<div class="empty">${mascotSays('Pusto na parkingu… Zaplanuj trasę i zaproś ekipę!', { mood: 'sleep', cls: 'center' })}
         <p>Wyznacz trasę w „Planuj” i kliknij „Utwórz wspólny przejazd”.</p></div>`;
       return;
     }
@@ -113,6 +115,7 @@ function renderRide() {
   const must = [...(route?.kind === 'ab' ? stops.slice(1, -1) : []).map((s) => [s.lon, s.lat]), ...(route?.pois || []).map((p) => [p.lon, p.lat])];
 
   $('#ride-info').innerHTML = `
+    ${meetScene(r)}
     <div id="ride-map"></div>
     <div class="card stack">
       <span class="vis-badge ${r.visibility === 'link' ? 'private' : 'public'}">${r.visibility === 'link' ? '🔒 PRZEJAZD PRYWATNY' : '🌍 PRZEJAZD PUBLICZNY'}</span>
@@ -237,7 +240,7 @@ async function setupChat() {
   const box = $('#chat-msgs');
   const form = $('#chat-form');
   if (!isMember()) {
-    box.innerHTML = `<div class="empty"><span class="ico">💬</span>Chat widzą tylko uczestnicy. Dołącz do przejazdu, żeby pisać.</div>`;
+    box.innerHTML = `<div class="empty">${mascotSays('Czat jest tylko dla ekipy – dołącz do przejazdu, żeby pisać!', { mood: 'wink', cls: 'center' })}</div>`;
     form.hidden = true;
     return;
   }
@@ -500,7 +503,7 @@ export async function askConfirm(rideId) {
   const me = r.ride_participants.find((p) => p.user_id === R.ctx.user.id);
   if (!me || me.confirmed_at || r.organizer === R.ctx.user.id) return;
   const when = fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const res = await modal(`<div class="ask-confirm"><div class="ac-ic">⏰</div>
+  const res = await modal(`<div class="ask-confirm"><div class="ac-mascot">${mascotSvg({ size: 110, mood: 'alert' })}</div>
     <h3>${esc(r.title)}</h3>
     <p class="muted">${esc(when)}<br>📍 Zbiórka: <b>${esc(r.meet_name)}</b></p>
     <p><b>Czy na pewno jedziesz?</b></p></div>

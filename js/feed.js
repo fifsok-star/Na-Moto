@@ -1,6 +1,7 @@
 // Dzwonek: aktywność, czaty i przejazdy + animacja motocykla przy nowym przejeździe
 import { $, $$, esc, toast, errMsg, fmtDate, loading } from './ui.js';
 import { avatarHtml } from './avatars.js';
+import { mascotSvg, mascotSays } from './mascot.js';
 import { fmtKm, fmtTime } from './geo.js';
 import * as api from './supa.js';
 
@@ -178,7 +179,7 @@ function renderPanel() {
       <button class="feed-item ${i.t > seen ? 'new' : ''}" data-k="${k}">
         <span class="fi-av">${avatarHtml(i.who, i.id, i.av, 38)}<span class="fi-ic">${i.icon}</span></span>
         <span class="fi-tx">${i.text}${i.sub ? `<small>${i.sub}</small>` : ''}<em>${ago(i.t)}</em></span>
-      </button>`).join('') : '<div class="empty"><span class="ico">🔕</span>Na razie cisza na trasie.</div>';
+      </button>`).join('') : `<div class="empty">${mascotSays('Na razie cisza na trasie…', { mood: 'sleep', cls: 'center' })}</div>`;
     $$('.feed-item', body).forEach((b) => b.addEventListener('click', () => go(F.items[+b.dataset.k].go)));
   } else if (F.tab === 'chats') {
     const unread = new Set(unreadChats().map((c) => c.id));
@@ -189,7 +190,7 @@ function renderPanel() {
           <small>${c.last ? `${c.last.user_id === uid ? 'Ty' : esc(c.last.profile?.display_name || '')}: ${esc(c.last.body.slice(0, 70))}` : 'Brak wiadomości'}</small>
           <em>${c.last ? ago(c.last.created_at) : fmtDate(c.depart_at)}</em></span>
         ${unread.has(c.id) ? '<i class="dot"></i>' : ''}
-      </button>`).join('') : '<div class="empty"><span class="ico">💬</span>Czaty pojawią się, gdy dołączysz do przejazdu.</div>';
+      </button>`).join('') : `<div class="empty">${mascotSays('Czaty pojawią się, gdy dołączysz do przejazdu.', { mood: 'wink', cls: 'center' })}</div>`;
     $$('.feed-item', body).forEach((b) => b.addEventListener('click', () => go({ ride: b.dataset.ride, tab: 'chat' })));
   } else {
     body.innerHTML = F.rides.length ? F.rides.map((r) => {
@@ -203,7 +204,7 @@ function renderPanel() {
           <em>${r.route ? `${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)} · ` : ''}👥 ${n}${r.max_riders ? '/' + r.max_riders : ''}</em></span>
         ${r.visibility === 'link' ? '<span title="prywatny">🔒</span>' : ''}${member ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">pełny</span>' : `<button class="btn sm primary" data-join="${r.id}">Dołącz</button>`}
       </div>`;
-    }).join('') : '<div class="empty"><span class="ico">🏍️</span>Brak zaplanowanych przejazdów.</div>';
+    }).join('') : `<div class="empty">${mascotSays('Brak zaplanowanych przejazdów – może Ty coś zorganizujesz?', { mood: 'happy', cls: 'center' })}</div>`;
     $$('.feed-item', body).forEach((b) => b.addEventListener('click', async (e) => {
       const j = e.target.closest('[data-join]');
       if (j) { e.stopPropagation(); return join(j.dataset.join); }
@@ -273,6 +274,7 @@ export function showRideIntro(r, more = 0) {
         </g>
       </svg>
       <div class="ri-card">
+        <div class="ri-mascot">${mascotSvg({ size: 96, mood: 'happy', lean: -8 })}<div class="bubble">Hej! Jedziesz z nami?</div></div>
         <div class="ri-kicker">🏍️ Nowy przejazd!</div>
         <h3>${esc(r.title)}</h3>
         <div class="ri-meta">

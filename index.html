@@ -18,12 +18,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/app.css">
+  <script>
+    // motyw ustawiany od razu, bez mignięcia
+    try {
+      var t = localStorage.getItem('nm_theme') || 'dark';
+      var d = t === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
+      document.documentElement.dataset.theme = d;
+      document.querySelector('meta[name=theme-color]').content = d === 'light' ? '#EEF0F4' : '#0E1014';
+    } catch (e) {}
+  </script>
 </head>
 <body>
 
 <!-- ============ EKRAN LOGOWANIA ============ -->
 <section id="auth" class="screen" hidden>
-  <div class="auth-hero"><img src="img/hero.svg" alt=""></div>
+  <div class="auth-hero"><img src="img/hero.svg" alt=""><button class="theme-quick" type="button" aria-label="Tryb jasny/ciemny">🌙</button></div>
   <div class="auth-card">
     <div class="mascot" id="mascot" aria-hidden="true">
       <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
@@ -126,7 +135,7 @@
     </form>
 
     <div id="pending" class="stack center" hidden>
-      <div class="pending-icon">⏳</div>
+      <div class="pending-icon" id="pending-mascot"></div>
       <h2>Czekasz na akceptację</h2>
       <p class="muted">Admin musi zatwierdzić Twoje konto. Daj znać koledze, który prowadzi aplikację.</p>
       <div id="pending-avatar"></div>
@@ -296,6 +305,12 @@
 
     <div class="card stack">
       <h3>📱 Aplikacja</h3>
+      <div class="vis-label">Wygląd</div>
+      <div class="theme-seg" id="theme-seg">
+        <button type="button" data-t="dark">🌙 Ciemny</button>
+        <button type="button" data-t="light">☀️ Jasny</button>
+        <button type="button" data-t="auto">📱 Jak w telefonie</button>
+      </div>
       <button class="btn" id="install-btn" hidden>📲 Zainstaluj aplikację</button>
       <button class="btn install-guide">📖 Instrukcja instalacji (iPhone, Android, komputer)</button>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
@@ -310,6 +325,7 @@
     <button data-view="routes"><span>⭐</span>Trasy</button>
     <button data-view="admin" hidden><span>🛡️</span>Admin<i class="badge" id="admin-badge" hidden></i></button>
     <button data-view="profile"><span>⚙️</span>Ustawienia</button>
+    <button class="side-theme theme-quick-side" type="button" aria-label="Tryb jasny/ciemny">🌙</button>
     <div class="side-bell bell-slot"></div>
   </nav>
 </section>

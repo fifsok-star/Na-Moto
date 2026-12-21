@@ -1,5 +1,6 @@
 // Instrukcja instalacji aplikacji na telefonie i komputerze
 import { $, $$, modal } from './ui.js';
+import { mascotSays } from './mascot.js';
 
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
@@ -50,7 +51,7 @@ export function showInstallGuide() {
       ${inAppBrowser() ? '<p class="notice small">Ta strona jest otwarta wewnątrz innej aplikacji – najpierw otwórz ją w Safari (iPhone) albo Chrome (Android).</p>' : ''}`;
   };
   return modal(`<h3>📲 Zainstaluj Na Moto</h3>
-    <p class="small muted" style="margin:-6px 0 12px">Aplikacja działa wtedy jak zwykła – ma ikonę, pełny ekran i powiadomienia.</p>
+    ${mascotSays('Wrzuć mnie na ekran telefonu – dam znać, jak ekipa ruszy w trasę!', { size: 70, mood: 'wink' })}
     <div id="ig-body">${render()}</div>
     <div class="modal-actions"><button class="btn" data-result="ok">Zamknij</button></div>`,
   {
