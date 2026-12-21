@@ -92,7 +92,7 @@ export async function listRides() {
 }
 export async function getRide(id) {
   const { data, error } = await sb.from('rides')
-    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, profile:profiles(display_name,bike))')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, profile:profiles(display_name,bike,avatar))')
     .eq('id', id).single();
   if (error) throw error;
   return data;
@@ -113,7 +113,7 @@ export async function deleteRide(id) {
 // ---------- Chat ----------
 export async function loadMessages(rideId) {
   const { data, error } = await sb.from('messages')
-    .select('id, body, created_at, user_id, profile:profiles(display_name)')
+    .select('id, body, created_at, user_id, profile:profiles(display_name,avatar)')
     .eq('ride_id', rideId).order('created_at').limit(500);
   if (error) throw error;
   return data;

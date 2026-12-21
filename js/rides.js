@@ -1,13 +1,14 @@
 // Wspólne przejazdy: lista, szczegóły, dołączanie, chat na żywo
 /* global L */
-import { $, $$, esc, toast, errMsg, winkles, avatar, fmtDate, loading, confirmBox } from './ui.js';
+import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox } from './ui.js';
+import { avatarHtml } from './avatars.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
 import { CATEGORIES } from './pois.js';
 import { fmtKm, fmtTime } from './geo.js';
 import * as api from './supa.js';
 
-const R = { ctx: null, ride: null, unsub: null, map: null, names: {}, unread: 0, tab: 'info' };
+const R = { ctx: null, ride: null, unsub: null, map: null, names: {}, avatars: {}, unread: 0, tab: 'info' };
 
 export function initRides(ctx) {
   R.ctx = ctx;
@@ -93,7 +94,7 @@ function renderRide() {
   const r = R.ride;
   const uid = R.ctx.user.id;
   R.names = {};
-  r.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name || '?'; });
+  r.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name || '?'; R.avatars[p.user_id] = p.profile?.avatar || null; });
   const member = isMember();
   const organizer = r.organizer === uid;
   const n = r.ride_participants.length;
@@ -129,7 +130,7 @@ function renderRide() {
       <button class="btn wide" id="ride-gpx">📥 Plik GPX</button>
     </div>` : ''}
     <div class="section-title">👥 Uczestnicy</div>
-    <div class="people">${r.ride_participants.map((p) => `<span class="person">${avatar(p.profile?.display_name, p.user_id)}<span>${esc(p.profile?.display_name || '?')}${p.profile?.bike ? `<br><small class="muted">${esc(p.profile.bike)}</small>` : ''}</span></span>`).join('')}</div>
+    <div class="people">${r.ride_participants.map((p) => `<span class="person">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${esc(p.profile?.display_name || '?')}${p.profile?.bike ? `<br><small class="muted">${esc(p.profile.bike)}</small>` : ''}</span></span>`).join('')}</div>
     <div class="stack" style="margin-top:16px">
       ${member
         ? (organizer ? '' : '<button class="btn" id="ride-leave">Rezygnuję z przejazdu</button>')
@@ -187,7 +188,7 @@ async function setupChat() {
   box.innerHTML = loading('Wczytuję wiadomości…');
   try {
     const msgs = await api.loadMessages(R.ride.id);
-    msgs.forEach((m) => { if (m.profile?.display_name) R.names[m.user_id] = m.profile.display_name; });
+    msgs.forEach((m) => { if (m.profile?.display_name) R.names[m.user_id] = m.profile.display_name; if (m.profile?.avatar) R.avatars[m.user_id] = m.profile.avatar; });
     box.innerHTML = '';
     let lastDay = '';
     for (const m of msgs) lastDay = appendMsg(m, lastDay);
@@ -199,7 +200,7 @@ async function setupChat() {
       if (box.querySelector(`[data-mid="${m.id}"]`)) return;
       if (!R.names[m.user_id]) {
         // nowy uczestnik – odśwież listę imion
-        try { const fresh = await api.getRide(rideId); fresh.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name; }); } catch { /* ok */ }
+        try { const fresh = await api.getRide(rideId); fresh.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name; R.avatars[p.user_id] = p.profile?.avatar || null; }); } catch { /* ok */ }
       }
       box.dataset.lastDay = appendMsg(m, box.dataset.lastDay || '');
       if (R.tab !== 'chat') { R.unread++; $('#chat-badge').textContent = R.unread; $('#chat-badge').hidden = false; }
@@ -216,9 +217,10 @@ function appendMsg(m, lastDay) {
   const day = d.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
   if (day !== lastDay) box.insertAdjacentHTML('beforeend', `<div class="day-sep">${esc(day)}</div>`);
   const mine = m.user_id === R.ctx.user.id;
-  box.insertAdjacentHTML('beforeend', `<div class="msg ${mine ? 'mine' : ''}" data-mid="${m.id}">
+  const bubble = `<div class="msg ${mine ? 'mine' : ''}">
     <div class="who">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
-    <p>${linkify(esc(m.body))}</p></div>`);
+    <p>${linkify(esc(m.body))}</p></div>`;
+  box.insertAdjacentHTML('beforeend', `<div class="msg-row ${mine ? 'mine' : ''}" data-mid="${m.id}">${mine ? '' : avatarHtml(R.names[m.user_id], m.user_id, R.avatars[m.user_id], 28)}${bubble}</div>`);
   return day;
 }
 

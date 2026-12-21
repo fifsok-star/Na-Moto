@@ -1,5 +1,7 @@
 // Na Moto – główny plik: logowanie, nawigacja, zapisane trasy, admin, profil
-import { $, $$, esc, toast, errMsg, winkles, avatar, fmtDate, loading, confirmBox } from './ui.js';
+import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
+import { initAuthUi, passwordProblems } from './authui.js';
+import { PRESETS, avatarHtml, photoToAvatar } from './avatars.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute } from './planner.js';
 import { initRides, loadRides, openRide } from './rides.js';
@@ -35,17 +37,32 @@ async function busy(form, fn) {
 $('#login-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
-  busy(e.target, async () => { await api.signIn(f.get('email'), f.get('password')); await boot(); });
+  if (!f.get('email') || !f.get('password')) return toast('Wpisz e-mail i hasło', true);
+  busy(e.target, async () => { await api.signIn(f.get('email').trim(), f.get('password')); await boot(); });
 });
 $('#register-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
+  const name = (f.get('display_name') || '').trim();
+  const email = (f.get('email') || '').trim();
+  if (!name) return toast('Podaj ksywkę', true);
+  if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Podaj poprawny e-mail', true);
+  const bad = passwordProblems(f.get('password'), f.get('password2'));
+  if (bad.length) return toast('Hasło: ' + bad.join(', '), true, 5000);
   busy(e.target, async () => {
-    const res = await api.signUp(f.get('email'), f.get('password'), f.get('display_name').trim(), f.get('bike').trim());
+    const res = await api.signUp(email, f.get('password'), name, (f.get('bike') || '').trim());
+    if (res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0) {
+      throw new Error('Konto z tym e-mailem już istnieje – zaloguj się');
+    }
+    e.target.reset();
     if (!res.session) {
-      toast('Sprawdź skrzynkę i potwierdź e-mail. Potem admin zatwierdzi konto.', false, 7000);
+      await modal(`<h3>📧 Sprawdź skrzynkę</h3><p class="muted">Wysłaliśmy link na <b>${esc(email)}</b>. Kliknij go, żeby potwierdzić e-mail. Potem zaloguj się i wybierz awatar, a admin zatwierdzi Twoje konto.</p>
+        <div class="modal-actions"><button class="btn primary" data-result="ok">OK</button></div>`);
       showAuth('login-form');
-    } else await boot();
+    } else {
+      S.justRegistered = true;
+      await boot();
+    }
   });
 });
 $('#reset-form').addEventListener('submit', (e) => {
@@ -56,6 +73,8 @@ $('#reset-form').addEventListener('submit', (e) => {
 $('#newpass-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
+  const bad = passwordProblems(f.get('password'), f.get('password2'));
+  if (bad.length) return toast('Hasło: ' + bad.join(', '), true, 5000);
   busy(e.target, async () => {
     const { error } = await api.sb.auth.updateUser({ password: f.get('password') });
     if (error) throw error;
@@ -65,6 +84,61 @@ $('#newpass-form').addEventListener('submit', (e) => {
   });
 });
 $('#pending-refresh').addEventListener('click', () => boot());
+$('#pending-pick-avatar').addEventListener('click', () => pickAvatar());
+$('#profile-pick-avatar').addEventListener('click', () => pickAvatar());
+initAuthUi();
+
+// ---------------- Awatar ----------------
+function renderMyAvatar() {
+  const p = S.profile;
+  if (!p) return;
+  $('#pending-avatar').innerHTML = avatarHtml(p.display_name, p.id, p.avatar, 84);
+  $('#profile-avatar').innerHTML = avatarHtml(p.display_name, p.id, p.avatar, 56);
+}
+
+async function pickAvatar(first = false) {
+  let chosen = S.profile?.avatar || null;
+  const grid = PRESETS.map((p) => `<button type="button" class="av-opt ${chosen === 'preset:' + p.id ? 'on' : ''}" data-av="preset:${p.id}">${p.svg}</button>`).join('');
+  const res = await modal(`<h3>${first ? '👋 Witaj! Wybierz awatar' : 'Twój awatar'}</h3>
+    <div class="av-preview" id="av-prev">${avatarHtml(S.profile.display_name, S.profile.id, chosen, 96)}</div>
+    <label class="btn block" style="flex-direction:row;color:var(--text)">📷 Zdjęcie z galerii lub aparatu
+      <input type="file" accept="image/*" id="av-file" hidden></label>
+    <p class="small muted" style="margin:10px 0 0">…albo wybierz gotowy:</p>
+    <div class="av-grid">${grid}</div>
+    <div class="modal-actions"><button class="btn" data-result="">${first ? 'Później' : 'Anuluj'}</button><button class="btn primary" data-result="save">Zapisz</button></div>`,
+  {
+    onOpen: (body) => {
+      const prev = () => { $('#av-prev', body).innerHTML = avatarHtml(S.profile.display_name, S.profile.id, chosen, 96); };
+      $$('.av-opt', body).forEach((b) => b.addEventListener('click', () => {
+        chosen = b.dataset.av;
+        $$('.av-opt', body).forEach((x) => x.classList.toggle('on', x === b));
+        prev();
+      }));
+      $('#av-file', body).addEventListener('change', async (ev) => {
+        try {
+          chosen = await photoToAvatar(ev.target.files[0]);
+          $$('.av-opt', body).forEach((x) => x.classList.remove('on'));
+          prev();
+        } catch (err) { toast(errMsg(err), true); }
+      });
+    },
+  });
+  try { localStorage.setItem('nm_avatar_asked_' + S.user.id, '1'); } catch { /* brak */ }
+  if (res !== 'save' || !chosen || chosen === S.profile.avatar) return;
+  try {
+    await api.updateProfile(S.user.id, { avatar: chosen });
+    S.profile.avatar = chosen;
+    renderMyAvatar();
+    toast('Awatar zapisany');
+  } catch (err) { toast(errMsg(err), true); }
+}
+
+function maybeAskAvatar() {
+  if (S.profile?.avatar) return;
+  let asked = false;
+  try { asked = !!localStorage.getItem('nm_avatar_asked_' + S.user.id); } catch { /* brak */ }
+  if (!asked || S.justRegistered) { S.justRegistered = false; setTimeout(() => pickAvatar(true), 400); }
+}
 
 // ---------------- Start ----------------
 async function boot() {
@@ -83,9 +157,11 @@ async function boot() {
     toast(errMsg(e), true);
     return showAuth('login-form');
   }
-  if (S.profile.status === 'pending') return showAuth('pending');
+  renderMyAvatar();
   if (S.profile.status === 'blocked') return showAuth('blocked');
+  if (S.profile.status === 'pending') { showAuth('pending'); maybeAskAvatar(); return; }
   startApp();
+  maybeAskAvatar();
 }
 
 function startApp() {
@@ -178,7 +254,7 @@ function renderAdmin(users) {
   users.sort((a, b) => order[a.status] - order[b.status] || new Date(b.created_at) - new Date(a.created_at));
   const label = { pending: 'czeka', approved: 'aktywny', blocked: 'zablokowany' };
   box.innerHTML = users.map((u) => `<div class="user-row">
-    ${avatar(u.display_name, u.id)}
+    ${avatarHtml(u.display_name, u.id, u.avatar, 40)}
     <div class="tx"><b>${esc(u.display_name)} ${u.is_admin ? '🛡️' : ''}</b>
       <small>${u.bike ? esc(u.bike) + ' · ' : ''}od ${fmtDate(u.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}</small><br>
       <span class="status ${u.status}">${label[u.status]}</span></div>

@@ -21,6 +21,11 @@ export function errMsg(e) {
     'Email not confirmed': 'Potwierdź e-mail – link jest w skrzynce',
     'User already registered': 'Konto z tym e-mailem już istnieje',
     'Failed to fetch': 'Brak połączenia z internetem',
+    'Password should': 'Hasło jest za słabe: min. 8 znaków, duża litera, cyfra i znak specjalny',
+    'weak': 'Hasło jest za słabe: min. 8 znaków, duża litera, cyfra i znak specjalny',
+    'rate limit': 'Za dużo prób – odczekaj chwilę (limit maili Supabase)',
+    'permission denied': 'Brak uprawnień w bazie – admin musi uruchomić plik supabase/migrations/002 w Supabase',
+    'Unable to validate email': 'Niepoprawny adres e-mail',
   };
   for (const k in map) if (m.includes(k)) return map[k];
   return m;

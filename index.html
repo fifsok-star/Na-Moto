@@ -25,6 +25,63 @@
 <section id="auth" class="screen" hidden>
   <div class="auth-hero"><img src="img/hero.svg" alt=""></div>
   <div class="auth-card">
+    <div class="mascot" id="mascot" aria-hidden="true">
+      <svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stop-color="#FFF4C9" stop-opacity=".95"/>
+            <stop offset=".45" stop-color="#FFD27A" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#FFB547" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#F2F4F8"/><stop offset=".5" stop-color="#9AA3B5"/><stop offset="1" stop-color="#E3E7EE"/>
+          </linearGradient>
+          <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#9FD3FF" stop-opacity=".55"/><stop offset="1" stop-color="#9FD3FF" stop-opacity=".12"/>
+          </linearGradient>
+        </defs>
+        <!-- światło na drodze -->
+        <g class="beam beam-l"><path d="M80 98 L20 180 L120 180 Z" fill="#FFD27A" opacity=".10"/></g>
+        <g class="beam beam-r"><path d="M140 98 L100 180 L200 180 Z" fill="#FFD27A" opacity=".10"/></g>
+        <!-- koło i błotnik -->
+        <rect x="96" y="118" width="28" height="60" rx="13" fill="#15171D"/>
+        <rect x="103" y="124" width="14" height="50" rx="7" fill="#2A2E39"/>
+        <path d="M92 124 C 96 112 124 112 128 124 L 124 132 C 116 126 104 126 96 132 Z" fill="#FF7A1A"/>
+        <!-- widelec -->
+        <rect x="86" y="104" width="7" height="34" rx="3" fill="url(#chrome)"/>
+        <rect x="127" y="104" width="7" height="34" rx="3" fill="url(#chrome)"/>
+        <!-- kierownica, lusterka (uszy) -->
+        <path d="M30 62 C 60 54 160 54 190 62" stroke="#2A2E39" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <rect x="18" y="56" width="20" height="12" rx="6" fill="#15171D"/>
+        <rect x="182" y="56" width="20" height="12" rx="6" fill="#15171D"/>
+        <path d="M46 58 L34 30" stroke="#9AA3B5" stroke-width="3"/><path d="M174 58 L186 30" stroke="#9AA3B5" stroke-width="3"/>
+        <ellipse cx="32" cy="24" rx="13" ry="9" fill="#2A2E39" stroke="#9AA3B5" stroke-width="2"/>
+        <ellipse cx="188" cy="24" rx="13" ry="9" fill="#2A2E39" stroke="#9AA3B5" stroke-width="2"/>
+        <!-- szyba i owiewka -->
+        <path d="M76 52 L84 14 L136 14 L144 52 Z" fill="url(#screen)" stroke="#9FD3FF55" stroke-width="2"/>
+        <path d="M60 64 C 70 50 150 50 160 64 L 156 104 C 140 116 80 116 64 104 Z" fill="#FF7A1A"/>
+        <path d="M70 66 C 80 56 140 56 150 66" stroke="#FFB547" stroke-width="3" fill="none" opacity=".8"/>
+        <!-- uśmiech (wlot powietrza) -->
+        <path class="smile" d="M96 104 Q110 112 124 104" stroke="#4A1E00" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- lampy -->
+        <g class="lamp lamp-l" transform="translate(84 84)">
+          <circle class="halo" r="34" fill="url(#glow)"/>
+          <circle r="20" fill="url(#chrome)"/>
+          <circle class="lens" r="15"/>
+          <circle class="core" r="7"/>
+          <circle class="spark" cx="-5" cy="-6" r="3" fill="#fff"/>
+          <path class="lid" d="M-16 -2 Q0 -14 16 -2 L16 -16 L-16 -16 Z" fill="#FF7A1A"/>
+        </g>
+        <g class="lamp lamp-r" transform="translate(136 84)">
+          <circle class="halo" r="34" fill="url(#glow)"/>
+          <circle r="20" fill="url(#chrome)"/>
+          <circle class="lens" r="15"/>
+          <circle class="core" r="7"/>
+          <circle class="spark" cx="-5" cy="-6" r="3" fill="#fff"/>
+          <path class="lid" d="M-16 -2 Q0 -14 16 -2 L16 -16 L-16 -16 Z" fill="#FF7A1A"/>
+        </g>
+      </svg>
+    </div>
     <div class="brand"><img src="icons/logo.svg" alt=""><div><h1>Na Moto</h1><p>Kręte trasy. Wspólne przejazdy.</p></div></div>
 
     <div id="auth-setup" hidden class="notice">
@@ -32,9 +89,9 @@
       Uzupełnij plik <code>js/config.js</code> adresem i kluczem <code>anon</code> z Supabase (instrukcja w README).
     </div>
 
-    <form id="login-form" class="stack">
+    <form id="login-form" class="stack" novalidate>
       <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
-      <label>Hasło<input type="password" name="password" autocomplete="current-password" required minlength="6"></label>
+      <label>Hasło<span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
       <button class="btn primary" type="submit">Zaloguj się</button>
       <div class="row between small">
         <a href="#" data-auth="register">Załóż konto</a>
@@ -42,31 +99,37 @@
       </div>
     </form>
 
-    <form id="register-form" class="stack" hidden>
+    <form id="register-form" class="stack" hidden novalidate>
       <label>Ksywka (widoczna dla innych)<input name="display_name" required maxlength="40"></label>
       <label>Motocykl (opcjonalnie)<input name="bike" maxlength="60" placeholder="np. Yamaha MT-07"></label>
       <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
-      <label>Hasło (min. 8 znaków)<input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
-      <button class="btn primary" type="submit">Załóż konto</button>
+      <label>Hasło<span class="pw"><input type="password" name="password" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <label>Powtórz hasło<span class="pw"><input type="password" name="password2" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <ul class="rules"></ul>
+      <button class="btn primary" type="submit" disabled>Załóż konto</button>
       <p class="small muted">Nowe konto musi zatwierdzić administrator, zanim zobaczysz trasy i przejazdy.</p>
       <a href="#" class="small" data-auth="login">← Mam już konto</a>
     </form>
 
-    <form id="reset-form" class="stack" hidden>
+    <form id="reset-form" class="stack" hidden novalidate>
       <label>E-mail<input type="email" name="email" required></label>
       <button class="btn primary" type="submit">Wyślij link do zmiany hasła</button>
       <a href="#" class="small" data-auth="login">← Wróć do logowania</a>
     </form>
 
-    <form id="newpass-form" class="stack" hidden>
-      <label>Nowe hasło<input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
-      <button class="btn primary" type="submit">Zapisz nowe hasło</button>
+    <form id="newpass-form" class="stack" hidden novalidate>
+      <label>Nowe hasło<span class="pw"><input type="password" name="password" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <label>Powtórz nowe hasło<span class="pw"><input type="password" name="password2" autocomplete="new-password" required><button type="button" class="eye" aria-label="Pokaż hasło">👁</button></span></label>
+      <ul class="rules"></ul>
+      <button class="btn primary" type="submit" disabled>Zapisz nowe hasło</button>
     </form>
 
     <div id="pending" class="stack center" hidden>
       <div class="pending-icon">⏳</div>
       <h2>Czekasz na akceptację</h2>
       <p class="muted">Admin musi zatwierdzić Twoje konto. Daj znać koledze, który prowadzi aplikację.</p>
+      <div id="pending-avatar"></div>
+      <button class="btn" id="pending-pick-avatar">🖼️ Wybierz awatar</button>
       <button class="btn" id="pending-refresh">Sprawdź ponownie</button>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
     </div>
@@ -168,6 +231,7 @@
   <div id="view-profile" class="view page" hidden>
     <header class="page-head"><h2>Profil</h2></header>
     <form id="profile-form" class="card stack">
+      <div class="row"><span id="profile-avatar"></span><button type="button" class="btn sm" id="profile-pick-avatar">🖼️ Zmień awatar</button></div>
       <label>Ksywka<input name="display_name" required maxlength="40"></label>
       <label>Motocykl<input name="bike" maxlength="60"></label>
       <button class="btn primary" type="submit">Zapisz</button>
