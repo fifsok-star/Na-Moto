@@ -85,12 +85,21 @@ export function helmetSvg(h, { bg = true, cls = '' } = {}) {
   if (t === 'jet') visor = `<path d="${VISOR_SHORT}" fill="url(#${id}v)" opacity=".85"/><path d="${VISOR_SHORT}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.1"/>`;
   const pivot = `<circle cx="41" cy="52" r="4.6" fill="#2A2E39"/><circle cx="41" cy="52" r="2.2" fill="#8E97A8"/>`;
   const neck = `<path d="M22 74 C 36 82 54 84 70 82 L 68 88 C 52 90 34 88 24 82 Z" fill="#14161B"/>`;
-  const extra = {
+  const EXTRA = {
     race: `<path d="M16 34 C 20 26 28 20 36 18 L 30 32 Z" fill="${h.accent}"/><path d="M12 46 L 24 36 L 28 42 L 16 50 Z" fill="${h.accent}"/>
       <path d="M62 16 L 70 14 L 70 19 L 63 20 Z" fill="#1B1E26"/>`,
-    modular: `<g transform="translate(4 -2) rotate(-84 41 52)">${chinBar(id, h, true)}</g>`,
-    flipback: `<g transform="translate(6 4) rotate(172 46 50)">${chinBar(id, h, false)}</g>
-      <path d="${VISOR_SHORT}" fill="url(#${id}v)" opacity=".8"/>`,
+    modular: `
+      <path d="M49 50 C 45 40 46 24 54 17 C 62 11 76 11 86 18 L 82 22 C 73 16 62 16 56 21 C 50 27 49 40 52 48 Z" fill="url(#${id}v)"/>
+      <path d="M40 54 C 26 40 26 14 44 3 C 58 -5 80 -4 94 6 L 86 18 C 76 11 62 11 54 17 C 46 24 45 40 49 50 Z" fill="${h.color}" stroke="#0A0B0E" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M40 54 C 26 40 26 14 44 3 C 58 -5 80 -4 94 6 L 86 18 C 76 11 62 11 54 17 C 46 24 45 40 49 50 Z" fill="#000" opacity=".12"/><path d="M40 54 C 26 40 26 14 44 3 C 58 -5 80 -4 94 6 L 86 18 C 76 11 62 11 54 17 C 46 24 45 40 49 50 Z" fill="url(#${id}g)"/>
+      <path d="M33 36 C 32 24 37 14 46 8" stroke="#fff" stroke-opacity=".4" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M82 2 l5 6 M76 0 l5 6" stroke="#000" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>`,
+    flipback: `
+      <path d="${VISOR_SHORT}" fill="url(#${id}v)" opacity=".85"/><path d="${VISOR_SHORT}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.1"/>`,
+    flipbackBar: `
+      <path d="M32 18 C 12 24 1 46 5 66 C 7 76 14 84 26 88 L 31 78 C 23 75 18 68 16 60 C 13 46 21 31 36 26 Z" fill="${h.color}" stroke="#0A0B0E" stroke-width="1.6"/>
+      <path d="M32 18 C 12 24 1 46 5 66 C 7 76 14 84 26 88 L 31 78 C 23 75 18 68 16 60 C 13 46 21 31 36 26 Z" fill="url(#${id}g)"/>
+      <path d="M8 58 l6 -1 M8 63 l6 -1" stroke="#000" stroke-opacity=".5" stroke-width="1.8" stroke-linecap="round"/>`,
     cross: `<path d="M34 22 C 50 8 82 10 100 24 L 96 31 C 80 22 56 22 38 29 Z" fill="${h.accent}"/>
       <path d="M44 41 h40 a7 7 0 0 1 7 7 v3 a7 7 0 0 1 -7 7 h-40 a6 6 0 0 1 -6 -6 v-5 a6 6 0 0 1 6 -6 Z" fill="#1B1E26"/>
       <rect x="46" y="44" width="40" height="11" rx="5" fill="url(#${id}v)"/>
@@ -102,10 +111,10 @@ export function helmetSvg(h, { bg = true, cls = '' } = {}) {
       <circle cx="64" cy="45" r="9.5" fill="#C9A23A"/><circle cx="64" cy="45" r="7" fill="url(#${id}v)"/>
       <circle cx="81" cy="46" r="8.5" fill="#C9A23A"/><circle cx="81" cy="46" r="6" fill="url(#${id}v)"/>
       <path d="M60 41 l3 -2 M77 42 l3 -2" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
-  }[t] || '';
-  const behind = t === 'flipback';
-  const flipbackBehind = behind ? extra : '';
-  const front = behind ? '' : extra;
+  };
+  const extra = EXTRA[t] || '';
+  const flipbackBehind = t === 'flipback' ? EXTRA.flipbackBar : '';
+  const front = extra;
   return `<svg class="${cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <clipPath id="${id}s"><path d="${shell}"/></clipPath>
