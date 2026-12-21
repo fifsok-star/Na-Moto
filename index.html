@@ -275,6 +275,10 @@
         <label class="switch"><span>Omijaj drogi płatne</span><input type="checkbox" data-set="plan.avoidTolls"></label>
         <label class="switch"><span>Omijaj promy</span><input type="checkbox" data-set="plan.avoidFerries"></label>
       </div>
+      <label class="switch"><span>Pytaj o ciekawe miejsca przy wyborze celu</span><input type="checkbox" data-set="plan.poiAsk"></label>
+      <label>Gdy nie pytam – ciekawe miejsca
+        <select data-set="plan.poiMode"><option value="auto">Dodaj najciekawsze automatycznie</option><option value="suggest">Pokaż propozycje</option><option value="none">Nie szukaj</option></select></label>
+      <label>Mogę nadłożyć dla ciekawych miejsc (km)<input type="number" min="5" max="100" step="5" data-set="plan.poiDetour" inputmode="numeric"></label>
       <label>Domyślna długość przejażdżki (km)<input type="number" min="30" max="500" step="10" data-set="plan.loopKm" inputmode="numeric"></label>
       <label>Podkład mapy
         <select data-set="map.layer"><option value="osm">Drogowa</option><option value="dark">Ciemna</option><option value="topo">Teren</option></select></label>

@@ -235,7 +235,7 @@ function renderPoints() {
       placeholder: first ? 'Start' : last ? 'Dokąd jedziemy?' : 'Przystanek',
       dot: first ? 'start' : last ? 'end' : 'stop',
       removable: !first && !last,
-      onPick: (it) => { P.points[i] = it; renderMarkers(); focusPoint(it); },
+      onPick: (it) => { P.points[i] = it; renderMarkers(); focusPoint(it); if (last) askPoiPlan(); },
       onRemove: () => { P.points.splice(i, 1); renderPoints(); renderMarkers(); },
     }));
   });
@@ -275,7 +275,7 @@ async function onMapClick(e) {
     const pt = { name: lbl.name, sub: lbl.sub, lon: lng, lat };
     const k = b.dataset.set;
     if (k === 'start') P.points[0] = pt;
-    else if (k === 'end') P.points[P.points.length - 1] = pt;
+    else if (k === 'end') { P.points[P.points.length - 1] = pt; setTimeout(askPoiPlan, 50); }
     else if (k === 'stop') P.points.splice(P.points.length - 1, 0, pt);
     else P.loopStart = pt;
     if (k === 'loop') renderLoopStart(); else renderPoints();
@@ -401,7 +401,7 @@ function renderSheet() {
       <button class="btn primary wide" id="make-ride">🏍️ Utwórz wspólny przejazd</button>
     </div>
     <p class="small muted" style="margin-top:-4px">Do Google Maps przekazuję do 9, a do Mapy.com do 15 punktów pośrednich, żeby nawigacja poprowadziła tą samą krętą drogą. Plik GPX ma całą trasę.</p>
-    <div class="section-title"><span>✨ Ciekawe po drodze</span></div>
+    <div class="section-title"><span>✨ Ciekawe po drodze</span>${r.kind === 'ab' ? `<button class="link" id="poi-plan">${poiPlan().mode === 'none' ? 'ustaw' : `do +${poiPlan().km} km`} ✎</button>` : ''}</div>
     <div class="chips" id="poi-filter">
       <button data-f="all" class="${P.poiFilter === 'all' ? 'on' : ''}">Wszystko</button>
       ${Object.entries(CATEGORIES).map(([k, c]) => `<button data-f="${k}" class="${P.poiFilter === k ? 'on' : ''}">${c.icon} ${esc(c.label)}</button>`).join('')}
@@ -417,6 +417,7 @@ function renderSheet() {
   });
   $('#save-route').addEventListener('click', () => saveCurrent(true));
   $('#make-ride').addEventListener('click', makeRide);
+  $('#poi-plan')?.addEventListener('click', () => askPoiPlan(true));
   $$('#poi-filter button').forEach((b) => b.addEventListener('click', () => {
     P.poiFilter = b.dataset.f;
     $$('#poi-filter button').forEach((x) => x.classList.toggle('on', x === b));
@@ -446,25 +447,151 @@ function routeName() {
 }
 
 // ---------------- Ciekawe miejsca ----------------
+const SIGHT_CATS = ['view', 'castle', 'history', 'nature', 'museum'];
+
+function poiPlan() {
+  return P.poiPlan || {
+    mode: settings.get('plan.poiMode'),
+    km: +settings.get('plan.poiDetour'),
+    cats: settings.get('plan.poiCats') || SIGHT_CATS,
+  };
+}
+
+// Pytanie przy wyborze celu: czy dodać ciekawe miejsca i ile można nadłożyć
+async function askPoiPlan(force = false) {
+  if (P.mode !== 'ab') return;
+  if (!force && !settings.get('plan.poiAsk')) { P.poiPlan = null; return; }
+  const cur = poiPlan();
+  let km = cur.km || 15;
+  const cats = new Set(cur.cats);
+  const res = await modal(`<h3>✨ Ciekawe miejsca po drodze?</h3>
+    <p class="small muted" style="margin:-6px 0 10px">Mogę wyszukać widoki, zamki i inne atrakcje przy trasie.</p>
+    <label>Mogę nadłożyć łącznie do
+      <div class="slider"><input type="range" id="pp-km" min="5" max="100" step="5" value="${km}"><output id="pp-out">${km} km</output></div></label>
+    <p class="small muted" style="margin:8px 0 6px">Co Cię interesuje?</p>
+    <div class="chips" id="pp-cats">${SIGHT_CATS.map((c) => `<button type="button" data-c="${c}" class="${cats.has(c) ? 'on' : ''}">${CATEGORIES[c].icon} ${esc(CATEGORIES[c].label)}</button>`).join('')}</div>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn primary" data-result="auto">Dodaj najciekawsze automatycznie</button>
+      <button class="btn" data-result="suggest">Pokaż propozycje – wybiorę sam</button>
+      <button class="btn ghost" data-result="none">Nie, tylko trasa</button>
+    </div>
+    <label class="check small" style="margin-top:12px"><input type="checkbox" id="pp-remember"> Zapamiętaj i nie pytaj więcej (zmienisz w Ustawieniach)</label>`,
+  {
+    onOpen: (body) => {
+      $('#pp-km', body).addEventListener('input', (e) => { km = +e.target.value; $('#pp-out', body).textContent = `${km} km`; });
+      $$('#pp-cats button', body).forEach((b) => b.addEventListener('click', () => {
+        if (cats.has(b.dataset.c) && cats.size > 1) cats.delete(b.dataset.c); else cats.add(b.dataset.c);
+        b.classList.toggle('on', cats.has(b.dataset.c));
+      }));
+    },
+  });
+  const remember = $('#pp-remember')?.checked;
+  if (!res) return;
+  P.poiPlan = { mode: res, km, cats: [...cats] };
+  settings.set('plan.poiDetour', km);
+  settings.set('plan.poiCats', [...cats]);
+  if (remember) { settings.set('plan.poiMode', res); settings.set('plan.poiAsk', false); syncSettingInputs(); }
+  if (P.results.length && P.results[0].kind === 'ab') loadPois(true);
+}
+
+function syncSettingInputs() {
+  $$('[data-set]').forEach((el) => { const v = settings.get(el.dataset.set); if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
+}
+
 let poiToken = 0;
-async function loadPois() {
+async function loadPois(force) {
   const token = ++poiToken;
   const r = P.results[P.sel];
   P.pois = [];
   P.poiLayer.clearLayers();
+  const plan = r.kind === 'ab' ? poiPlan() : null;
+  if (plan?.mode === 'none' && !force && !r.poiForce) {
+    const box = $('#poi-list');
+    if (box) {
+      box.innerHTML = '<button class="btn block" id="poi-search">🔎 Szukaj ciekawych miejsc przy trasie</button>';
+      $('#poi-search').addEventListener('click', () => { r.poiForce = true; box.innerHTML = loading('Szukam…'); loadPois(true); });
+    }
+    return;
+  }
+  // promień poszukiwań: połowa zgody na nadłożenie drogi (tam i z powrotem)
+  const radius = plan ? Math.round(Math.min(15000, Math.max(1500, (plan.km * 1000) / 2.6))) : (r.distance > 250000 ? 2000 : 3000);
   try {
-    const pois = await findPois(r.coords, { radius: r.distance > 250000 ? 2000 : 3000, include: Object.keys(CATEGORIES) });
+    const pois = await findPois(r.coords, { radius, include: [...new Set([...(plan?.cats || SIGHT_CATS), 'food', 'fuel'])] });
     if (token !== poiToken) return;
     const cum = cumulative(r.coords);
-    pois.forEach((p) => { p.km = cum[p.idx] / 1000; });
-    P.pois = pois;
+    pois.forEach((p) => { p.km = cum[p.idx] / 1000; p.detour = estDetour(p); });
+    P.pois = plan ? pois.filter((p) => ['food', 'fuel'].includes(p.cat) || p.detour <= plan.km) : pois;
     renderPois();
+    if (plan?.mode === 'auto' && !r.autoDone && !P.addedPois.length) { r.autoDone = true; autoAddPois(plan); }
   } catch (e) {
     if (token !== poiToken) return;
     const box = $('#poi-list');
     if (box) box.innerHTML = `<p class="small muted">Nie udało się pobrać miejsc (${esc(errMsg(e))}). <button class="link" id="poi-retry">Spróbuj ponownie</button></p>`;
-    $('#poi-retry')?.addEventListener('click', () => { $('#poi-list').innerHTML = loading('Szukam…'); loadPois(); });
+    $('#poi-retry')?.addEventListener('click', () => { $('#poi-list').innerHTML = loading('Szukam…'); loadPois(true); });
   }
+}
+
+// Szacunkowe nadłożenie drogi (km): dojazd i powrót drogami są ok. 1,3× dłuższe niż w linii prostej
+const estDetour = (p) => Math.max(0.2, (2 * p.off * 1.3) / 1000);
+
+// Automatycznie: najciekawsze miejsca rozłożone po trasie, w limicie nadłożonych km
+async function autoAddPois(plan) {
+  const r = P.results[P.sel];
+  const cand = P.pois.filter((p) => plan.cats.includes(p.cat)).sort((a, b) => b.rank - a.rank);
+  const picked = [];
+  let used = 0;
+  const minGap = Math.max(5, r.distance / 1000 / 8); // nie za gęsto
+  for (const p of cand) {
+    if (picked.length >= 6) break;
+    if (used + p.detour > plan.km) continue;
+    if (picked.some((q) => Math.abs(q.km - p.km) < minGap)) continue;
+    picked.push(p);
+    used += p.detour;
+  }
+  if (!picked.length) { toast(`Brak atrakcji w zasięgu ${plan.km} km nadłożenia – zwiększ limit`, false, 4000); return; }
+  toast(`Dodaję ${picked.length} ${picked.length === 1 ? 'miejsce' : picked.length < 5 ? 'miejsca' : 'miejsc'} po drodze…`, false, 2000);
+  let list = picked.slice();
+  for (let attempt = 0; attempt < 3 && list.length; attempt++) {
+    const n = await routeWithPois(r, list);
+    if (!n) return;
+    const extra = (n.distance - r.distance) / 1000;
+    if (extra <= plan.km * 1.15 || list.length === 1) {
+      if (extra > plan.km * 1.15) { toast(`Najbliższa atrakcja wymaga +${Math.round(extra)} km – pomijam`, false, 4000); return; }
+      applyRoute(r, n, list);
+      toast(`Dodano ${list.length} ${list.length === 1 ? 'miejsce' : 'miejsca'}: +${Math.round(extra)} km do trasy`, false, 4000);
+      return;
+    }
+    // za dużo – usuń najmniej ciekawe
+    list = list.sort((a, b) => b.rank - a.rank).slice(0, -1);
+  }
+}
+
+// Przelicza trasę z wieloma nowymi punktami wstawionymi w kolejności jazdy
+async function routeWithPois(r, pois) {
+  const wp = r.wayPoints || r.input.map((c) => nearestIndex(r.coords, c));
+  const input = [], rad = [];
+  const sorted = pois.slice().sort((a, b) => a.idx - b.idx);
+  let k = 0;
+  r.input.forEach((c, i) => {
+    if (i > 0) while (k < sorted.length && sorted[k].idx <= wp[i]) { input.push([sorted[k].lon, sorted[k].lat]); rad.push(300); k++; }
+    input.push(c); rad.push(r.radiuses[i]);
+  });
+  try {
+    return await routeThrough(input, { ...prefs(), avoidHighways: P.style !== 'fast' }, rad);
+  } catch (e) { toast(errMsg(e), true); return null; }
+}
+
+function applyRoute(r, n, added) {
+  Object.assign(n, { label: r.label, kind: r.kind, stops: r.stops, shaping: r.shaping, autoDone: true });
+  P.results[P.sel] = n;
+  P.saved = null;
+  P.addedPois.push(...added);
+  const cum = cumulative(n.coords);
+  P.pois.forEach((x) => { x.idx = nearestIndex(n.coords, [x.lon, x.lat]); x.km = cum[x.idx] / 1000; x.off = haversine(n.coords[x.idx], [x.lon, x.lat]); });
+  drawResults(false);
+  const scroll = $('#sheet').scrollTop;
+  renderSheet();
+  $('#sheet').scrollTop = scroll;
 }
 
 function renderPois() {
@@ -487,7 +614,7 @@ function renderPois() {
     const added = P.addedPois.some((a) => a.id === p.id);
     return `<div class="poi ${added ? 'added' : ''}" data-id="${esc(p.id)}">
       <div class="ic" style="color:${c.color}">${c.icon}</div>
-      <div class="tx"><b>${esc(p.name)}</b><small>${Math.round(p.km)} km od startu · ${p.off < 1000 ? Math.round(p.off) + ' m' : fmtKm(p.off)} od trasy</small></div>
+      <div class="tx"><b>${esc(p.name)}</b><small>${Math.round(p.km)} km od startu · ${p.off < 1000 ? Math.round(p.off) + ' m' : fmtKm(p.off)} od trasy${added ? '' : ` · ok. +${p.detour < 1 ? '<1' : Math.round(p.detour)} km`}</small></div>
       <button class="btn sm ${added ? '' : 'primary'}" data-add="${esc(p.id)}">${added ? '✓' : '+ Dodaj'}</button>
     </div>`;
   }).join('');
