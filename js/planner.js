@@ -4,12 +4,13 @@ import { $, $$, esc, toast, errMsg, modal, winkles, loading } from './ui.js';
 import { createMap, pinIcon, poiIcon, drawRoute, LAYERS, store } from './map.js';
 import { search, reverse } from './geocode.js';
 import { planAB, planLoop, routeThrough, insertionIndex, STYLES } from './routing.js';
-import { findPois, CATEGORIES, wikiUrl } from './pois.js';
+import { findPois, CATEGORIES, wikiUrl, SERVICE_CATS } from './pois.js';
 import { googleMapsUrl, mapyComUrl, toGpx, shareOrDownloadGpx } from './export.js';
 import { fmtKm, fmtTime, simplify, nearestIndex, haversine, curvature, winkleRating } from './geo.js';
 import * as api from './supa.js';
 import * as settings from './settings.js';
 import { REQ } from './intercom.js';
+import { startNav } from './nav.js';
 
 const ME = () => ({ isMe: true, name: 'Moja lokalizacja' });
 
@@ -418,7 +419,8 @@ function renderSheet() {
     </div>
     ${r.unpaved > 0.03 ? `<div class="notice small" style="margin-bottom:10px">Uwaga: ok. ${pct(r.unpaved)} trasy to drogi nieutwardzone.</div>` : ''}
     <div class="actions">
-      <a class="btn" target="_blank" rel="noopener" id="ex-google">🧭 Google Maps</a>
+      <button class="btn nav-btn wide" id="nav-start">🧭 Nawiguj w aplikacji</button>
+      <a class="btn" target="_blank" rel="noopener" id="ex-google">🗺️ Google Maps</a>
       <a class="btn" target="_blank" rel="noopener" id="ex-mapy">🗺️ Mapy.com</a>
       <button class="btn" id="ex-gpx">📥 Plik GPX</button>
       ${P.editRide ? `<button class="btn" id="edit-cancel">Anuluj edycję</button>
@@ -446,10 +448,12 @@ function renderSheet() {
   $('#save-route')?.addEventListener('click', () => saveCurrent(true));
   $('#make-ride')?.addEventListener('click', makeRide);
   $('#edit-submit')?.addEventListener('click', submitEdit);
+  $('#nav-start').addEventListener('click', () => startNav({ input: r.input, radiuses: r.radiuses, prefs: { ...prefs(), avoidHighways: P.style !== 'fast' }, title: routeName() }));
   $('#edit-cancel')?.addEventListener('click', cancelEdit);
   $('#poi-plan')?.addEventListener('click', () => askPoiPlan(true));
   $$('#poi-filter button').forEach((b) => b.addEventListener('click', () => {
     P.poiFilter = b.dataset.f;
+    if (SERVICE_CATS.includes(P.poiFilter) && !P.servicesLoaded) loadServices();
     $$('#poi-filter button').forEach((x) => x.classList.toggle('on', x === b));
     renderPois();
   }));
@@ -477,14 +481,16 @@ function routeName() {
 }
 
 // ---------------- Ciekawe miejsca ----------------
-const SIGHT_CATS = ['view', 'castle', 'history', 'nature', 'museum'];
+const SIGHT_CATS = ['pass', 'view', 'castle', 'history', 'nature', 'museum'];
 
 function poiPlan() {
-  return P.poiPlan || {
+  const p = P.poiPlan || {
     mode: settings.get('plan.poiMode'),
     km: +settings.get('plan.poiDetour'),
     cats: settings.get('plan.poiCats') || SIGHT_CATS,
   };
+  if (p.cats.includes('view') && !p.cats.includes('pass')) p.cats = ['pass', ...p.cats];
+  return p;
 }
 
 // Pytanie przy wyborze celu: czy dodać ciekawe miejsca i ile można nadłożyć
@@ -546,11 +552,12 @@ async function loadPois(force) {
   // promień poszukiwań: połowa zgody na nadłożenie drogi (tam i z powrotem)
   const radius = plan ? Math.round(Math.min(15000, Math.max(1500, (plan.km * 1000) / 2.6))) : (r.distance > 250000 ? 2000 : 3000);
   try {
-    const pois = await findPois(r.coords, { radius, include: [...new Set([...(plan?.cats || SIGHT_CATS), 'food', 'fuel'])] });
+    const pois = await findPois(r.coords, { radius, include: plan?.cats || SIGHT_CATS });
     if (token !== poiToken) return;
     const cum = cumulative(r.coords);
     pois.forEach((p) => { p.km = cum[p.idx] / 1000; p.detour = estDetour(p); });
-    P.pois = plan ? pois.filter((p) => ['food', 'fuel'].includes(p.cat) || p.detour <= plan.km) : pois;
+    P.pois = plan ? pois.filter((p) => p.detour <= plan.km) : pois;
+    P.servicesLoaded = false;
     renderPois();
     if (plan?.mode === 'auto' && !r.autoDone && !P.addedPois.length) { r.autoDone = true; autoAddPois(plan); }
   } catch (e) {
@@ -559,6 +566,21 @@ async function loadPois(force) {
     if (box) box.innerHTML = `<p class="small muted">Nie udało się pobrać miejsc (${esc(errMsg(e))}). <button class="link" id="poi-retry">Spróbuj ponownie</button></p>`;
     $('#poi-retry')?.addEventListener('click', () => { $('#poi-list').innerHTML = loading('Szukam…'); loadPois(true); });
   }
+}
+
+async function loadServices() {
+  const r = P.results[P.sel];
+  P.servicesLoaded = true;
+  const box = $('#poi-list');
+  if (box) box.innerHTML = loading('Szukam stacji i kawiarni przy trasie…');
+  try {
+    const extra = await findPois(r.coords, { radius: 1000, include: SERVICE_CATS });
+    const cum = cumulative(r.coords);
+    extra.forEach((p) => { p.km = cum[p.idx] / 1000; p.detour = estDetour(p); });
+    const ids = new Set(P.pois.map((p) => p.id));
+    P.pois = [...P.pois, ...extra.filter((p) => !ids.has(p.id))].sort((a, b) => a.idx - b.idx);
+  } catch (e) { P.servicesLoaded = false; toast('Nie udało się pobrać: ' + errMsg(e), true); }
+  renderPois();
 }
 
 // Szacunkowe nadłożenie drogi (km): dojazd i powrót drogami są ok. 1,3× dłuższe niż w linii prostej

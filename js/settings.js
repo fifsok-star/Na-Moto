@@ -5,7 +5,7 @@ import { supported, isIOS, isStandalone, currentSubscription, enablePush, disabl
 
 export const DEFAULTS = {
   notify: { chat: true, rides: true, joins: true, admin: true, invites: true },
-  plan: { style: 'curvy', avoidTolls: true, avoidFerries: false, loopKm: 150, poiAsk: true, poiMode: 'suggest', poiDetour: 15, poiCats: ['view', 'castle', 'history', 'nature', 'museum'] },
+  plan: { style: 'curvy', avoidTolls: true, avoidFerries: false, loopKm: 150, poiAsk: true, poiMode: 'suggest', poiDetour: 15, poiCats: ['pass', 'view', 'castle', 'history', 'nature', 'museum'] },
   map: { layer: 'osm', wakeLock: false },
   loc: { useMe: true, follow: false },
 };

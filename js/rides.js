@@ -3,6 +3,8 @@
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { REQ, intercomText, compatibility } from './intercom.js';
+import { startNav } from './nav.js';
+import { shapingPoints } from './geo.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
@@ -117,6 +119,7 @@ function renderRide() {
       <div class="row between"><b>🗓️ ${esc(fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</b></div>
       <div>📍 Zbiórka: <b>${esc(r.meet_name)}</b></div>
       <div class="row wrap">
+        <button class="btn sm nav-btn" id="nav-meet">🧭 Dojazd w aplikacji</button>
         <a class="btn sm" target="_blank" rel="noopener" href="${googleNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Google</a>
         <a class="btn sm" target="_blank" rel="noopener" href="${mapyNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Mapy.com</a>
       </div>
@@ -140,7 +143,8 @@ function renderRide() {
       <div class="stat"><b>${n}${r.max_riders ? '/' + r.max_riders : ''}</b><span>jedzie</span></div>
     </div>
     <div class="actions">
-      <a class="btn" target="_blank" rel="noopener" href="${googleMapsUrl(routeObj, must)}">🧭 Google Maps</a>
+      <button class="btn nav-btn wide" id="nav-ride">🧭 Nawiguj trasą w aplikacji</button>
+      <a class="btn" target="_blank" rel="noopener" href="${googleMapsUrl(routeObj, must)}">🗺️ Google Maps</a>
       <a class="btn" target="_blank" rel="noopener" href="${mapyComUrl(routeObj, must)}">🗺️ Mapy.com</a>
       <button class="btn wide" id="ride-gpx">📥 Plik GPX</button>
     </div>` : ''}
@@ -172,6 +176,18 @@ function renderRide() {
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   $('#ride-invite')?.addEventListener('click', () => openInvite(r));
+  $('#nav-meet')?.addEventListener('click', () => {
+    navigator.geolocation.getCurrentPosition(
+      (p) => startNav({ input: [[p.coords.longitude, p.coords.latitude], [r.meet_lon, r.meet_lat]], radiuses: [200, 300], prefs: { avoidHighways: false, avoidTolls: false }, title: 'Dojazd na zbiórkę: ' + r.meet_name }),
+      () => toast('Zezwól na lokalizację, żeby nawigować', true), { enableHighAccuracy: true, timeout: 10000 });
+  });
+  $('#nav-ride')?.addEventListener('click', () => {
+    const pts = route.points || {};
+    const g = route.geometry;
+    const input = pts.input?.length >= 2 ? pts.input : [g[0], ...shapingPoints(g, [], 20), g[g.length - 1]];
+    const radiuses = pts.radiuses?.length === input.length ? pts.radiuses : input.map(() => 1500);
+    startNav({ input, radiuses, prefs: { avoidHighways: true, avoidTolls: true }, title: r.title });
+  });
   $('#ride-edit-route')?.addEventListener('click', () => { const ride = r; closeRide(); R.ctx.editRoute(ride, organizer); });
   loadProposals();
   $('#ic-edit')?.addEventListener('click', () => editIntercom(r));
