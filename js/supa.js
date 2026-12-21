@@ -1,6 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
+export const SUPA = { url: SUPABASE_URL, key: SUPABASE_ANON_KEY };
+
 export const configured = !SUPABASE_URL.includes('TWOJ-PROJEKT') && !SUPABASE_ANON_KEY.startsWith('TWOJ');
 
 export const sb = configured

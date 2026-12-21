@@ -1,9 +1,9 @@
 // Service worker: aplikacja działa szybko i otwiera się bez sieci.
 // Zmień VERSION przy każdej aktualizacji, żeby telefony pobrały nowe pliki.
-const VERSION = 'na-moto-v5';
+const VERSION = 'na-moto-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/ui.js', 'js/authui.js', 'js/avatars.js', 'js/supa.js', 'js/config.js', 'js/planner.js', 'js/rides.js',
+  'js/app.js', 'js/ui.js', 'js/authui.js', 'js/avatars.js', 'js/push.js', 'js/settings.js', 'js/supa.js', 'js/config.js', 'js/planner.js', 'js/rides.js',
   'js/map.js', 'js/geo.js', 'js/routing.js', 'js/pois.js', 'js/geocode.js', 'js/export.js',
   'icons/logo.svg', 'icons/icon-192.png', 'icons/favicon.png', 'img/hero.svg',
 ];
@@ -56,4 +56,28 @@ self.addEventListener('fetch', (e) => {
     })));
   }
   // Reszta (Supabase, trasy, wyszukiwarka, Overpass) – zawsze na żywo
+});
+
+// ---------- Powiadomienia push ----------
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Na Moto', {
+    body: d.body || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/favicon.png',
+    tag: d.tag,
+    renotify: !!d.tag,
+    data: { url: d.url || './' },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const c = list.find((w) => w.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ type: 'open', url }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

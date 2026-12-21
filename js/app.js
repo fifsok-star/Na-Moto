@@ -5,6 +5,7 @@ import { PRESETS, avatarHtml, photoToAvatar } from './avatars.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute } from './planner.js';
 import { initRides, loadRides, openRide } from './rides.js';
+import { initSettings, refreshPush, refreshLocation } from './settings.js';
 import { fmtKm, fmtTime } from './geo.js';
 
 const S = { user: null, profile: null, started: false, view: 'plan' };
@@ -170,6 +171,7 @@ function startApp() {
   if (S.started) return;
   S.started = true;
   const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab) };
+  initSettings(ctx);
   initPlanner(ctx);
   initRides(ctx);
   $$('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
@@ -182,9 +184,22 @@ function startApp() {
   }
   $('#admin-refresh').addEventListener('click', loadAdmin);
   fillProfile();
-  // link do przejazdu: #ride=<id>
-  const m = location.hash.match(/ride=([0-9a-f-]{36})/);
-  if (m) { go('rides'); openRide(m[1]); }
+  // linki z powiadomień: #ride=<id>&tab=chat, #admin
+  handleHash();
+  window.addEventListener('hashchange', handleHash);
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    if (e.data?.type === 'open' && e.data.url) { const h = new URL(e.data.url).hash; if (h) { location.hash = h; handleHash(); } }
+  });
+}
+
+function handleHash() {
+  const h = location.hash;
+  const m = h.match(/ride=([0-9a-f-]{36})/);
+  if (m) {
+    go('rides');
+    openRide(m[1], /tab=chat/.test(h) ? 'chat' : 'info');
+    history.replaceState(null, '', location.pathname);
+  } else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
 }
 
 function go(view) {
@@ -195,6 +210,7 @@ function go(view) {
   if (view === 'rides') loadRides();
   if (view === 'routes') loadRoutes();
   if (view === 'admin') loadAdmin();
+  if (view === 'profile') { refreshPush(); refreshLocation(); }
 }
 
 // ---------------- Moje trasy ----------------

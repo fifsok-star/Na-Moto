@@ -8,6 +8,7 @@ import { findPois, CATEGORIES, wikiUrl } from './pois.js';
 import { googleMapsUrl, mapyComUrl, toGpx, shareOrDownloadGpx } from './export.js';
 import { fmtKm, fmtTime, simplify, nearestIndex, haversine, curvature, winkleRating } from './geo.js';
 import * as api from './supa.js';
+import * as settings from './settings.js';
 
 const ME = () => ({ isMe: true, name: 'Moja lokalizacja' });
 
@@ -34,6 +35,12 @@ const LOOP_RANGES = {
 export function initPlanner(ctx) {
   P.ctx = ctx;
   P.map = createMap($('#map'));
+  P.map.setLayer(settings.get('map.layer'));
+  if (!settings.get('loc.useMe')) { P.points[0] = null; P.loopStart = null; }
+  P.loopValues.distance = +settings.get('plan.loopKm') || 150;
+  $('#avoid-tolls').checked = !!settings.get('plan.avoidTolls');
+  $('#avoid-ferries').checked = !!settings.get('plan.avoidFerries');
+  settings.onChange(onSetting);
   if (!matchMedia('(pointer: coarse)').matches) L.control.zoom({ position: 'bottomleft' }).addTo(P.map);
   P.routeLayer = L.layerGroup().addTo(P.map);
   P.markerLayer = L.layerGroup().addTo(P.map);
@@ -51,12 +58,12 @@ export function initPlanner(ctx) {
   $('#planner-toggle').addEventListener('click', () => $('#planner').classList.toggle('collapsed'));
 
   // Styl
-  const savedStyle = store.get('style');
+  const savedStyle = settings.get('plan.style');
   if (savedStyle && STYLES[savedStyle]) P.style = savedStyle;
   $$('#style button').forEach((b) => {
     b.classList.toggle('on', b.dataset.style === P.style);
     b.addEventListener('click', () => {
-      P.style = b.dataset.style; store.set('style', P.style);
+      P.style = b.dataset.style;
       $$('#style button').forEach((x) => x.classList.toggle('on', x === b));
     });
   });
@@ -93,6 +100,49 @@ export function initPlanner(ctx) {
   renderPoints();
   renderLoopStart();
   locate(false);
+  if (settings.get('loc.follow')) startFollow();
+  if (settings.get('map.wakeLock')) wake(true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && settings.get('map.wakeLock')) wake(true); });
+}
+
+// ---------------- Reakcja na zmiany ustawień ----------------
+function onSetting(path, v) {
+  if (path === 'map.layer') P.map.setLayer(v);
+  else if (path === 'plan.style' && STYLES[v]) { P.style = v; $$('#style button').forEach((x) => x.classList.toggle('on', x.dataset.style === v)); }
+  else if (path === 'plan.avoidTolls') $('#avoid-tolls').checked = !!v;
+  else if (path === 'plan.avoidFerries') $('#avoid-ferries').checked = !!v;
+  else if (path === 'plan.loopKm') { P.loopValues.distance = +v; if (P.loopKind === 'distance') syncSlider(); }
+  else if (path === 'loc.follow') { if (v) startFollow(); else stopFollow(); }
+  else if (path === 'map.wakeLock') wake(v);
+  else if (path === 'loc.position') { setMe(v); P.map.setView([v[1], v[0]], 12); }
+  else if (path === 'loc.useMe') {
+    if (v) { if (!P.points[0]) P.points[0] = ME(); if (!P.loopStart) P.loopStart = ME(); }
+    renderPoints(); renderLoopStart();
+  }
+}
+
+function setMe(me) {
+  P.me = me;
+  if (!P.meMarker) P.meMarker = L.marker([me[1], me[0]], { icon: L.divIcon({ className: 'me-dot', iconSize: null }), interactive: false }).addTo(P.map);
+  else P.meMarker.setLatLng([me[1], me[0]]);
+}
+
+let watchId = null;
+function startFollow() {
+  if (!navigator.geolocation || watchId != null) return;
+  watchId = navigator.geolocation.watchPosition(
+    (p) => { setMe([p.coords.longitude, p.coords.latitude]); if (!$('#view-plan').hidden) P.map.panTo([p.coords.latitude, p.coords.longitude], { animate: true }); },
+    () => {}, { enableHighAccuracy: true, maximumAge: 5000 },
+  );
+}
+function stopFollow() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; }
+
+let wakeLock = null;
+async function wake(on) {
+  try {
+    if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+    else { await wakeLock?.release(); wakeLock = null; }
+  } catch { /* nieobsługiwane */ }
 }
 
 export function invalidate() { setTimeout(() => P.map?.invalidateSize(), 50); }
@@ -110,7 +160,7 @@ function getPosition(timeout = 10000) {
     if (!navigator.geolocation) return reject(new Error('Brak GPS w tej przeglądarce'));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve([p.coords.longitude, p.coords.latitude]),
-      (e) => reject(new Error(e.code === 1 ? 'Nie zezwolono na lokalizację' : 'Nie udało się ustalić lokalizacji')),
+      (e) => reject(new Error(e.code === 1 ? 'Lokalizacja jest zablokowana – włącz ją w Ustawienia → Lokalizacja' : 'Nie udało się ustalić lokalizacji – sprawdź GPS')),
       { enableHighAccuracy: true, timeout, maximumAge: 60000 },
     );
   });
@@ -118,9 +168,7 @@ function getPosition(timeout = 10000) {
 
 async function locate(fly) {
   try {
-    P.me = await getPosition();
-    if (!P.meMarker) P.meMarker = L.marker([P.me[1], P.me[0]], { icon: L.divIcon({ className: 'me-dot', iconSize: null }), interactive: false }).addTo(P.map);
-    else P.meMarker.setLatLng([P.me[1], P.me[0]]);
+    setMe(await getPosition());
     if (fly || !P.results.length) P.map.setView([P.me[1], P.me[0]], fly ? 13 : 10);
   } catch (e) { if (fly) toast(e.message, true); }
 }
@@ -238,7 +286,7 @@ async function onMapClick(e) {
 function chooseLayer() {
   const html = `<h3>Podkład mapy</h3>` + Object.entries(LAYERS).map(([k, l]) =>
     `<div class="layer-opt ${P.map.layerKey === k ? 'on' : ''}" data-result="${k}"><b>${esc(l.name)}</b><span class="small muted">${esc(l.desc)}</span></div>`).join('');
-  modal(html).then((k) => { if (k) P.map.setLayer(k); });
+  modal(html).then((k) => { if (k) { P.map.setLayer(k); settings.set('map.layer', k); const sel = $('[data-set="map.layer"]'); if (sel) sel.value = k; } });
 }
 
 // ---------------- Wyznaczanie trasy ----------------

@@ -12,6 +12,8 @@ Aplikacja PWA dla paczki znajomych: planowanie **krętych tras motocyklowych** (
 - **Eksport**: Google Maps (do 9 punktów pośrednich), Mapy.com (do 15), plik **GPX** (Calimoto, OsmAnd, Garmin, TomTom…). Punkty pośrednie są dobierane tak, żeby nawigacja poprowadziła tą samą krętą drogą.
 - **Wspólne przejazdy**: trasa publiczna z miejscem zbiórki i godziną. Inni dołączają jednym przyciskiem, a od razu powstaje **czat na żywo** dla uczestników.
 - **Konta zatwierdzane przez admina**: każdy może się zarejestrować w aplikacji, ale dopóki admin nie zatwierdzi konta, nic nie widzi.
+- **Ustawienia**: każdy ustawia sobie powiadomienia, domyślny styl trasy, omijanie płatnych dróg i promów, podkład mapy, lokalizację (start z mojej pozycji, śledzenie na żywo) i to, czy ekran ma nie gasnąć.
+- **Powiadomienia push**: nowe wiadomości w czacie, nowe przejazdy, dołączenia, nowe konta (admin), zatwierdzenie konta. Na iPhonie działają po dodaniu aplikacji do ekranu początkowego.
 - **PWA**: instaluje się na telefonie jak zwykła aplikacja (Android, iPhone, Windows).
 
 ## Bezpieczeństwo: dlaczego repozytorium może być publiczne
@@ -49,6 +51,10 @@ npx supabase login
 npx supabase link --project-ref TWOJ_REF
 npx supabase functions deploy route --no-verify-jwt
 ```
+
+### 3b. Powiadomienia
+1. W **SQL Editor** uruchom `supabase/migrations/003_ustawienia_i_powiadomienia.sql`.
+2. Wgraj funkcję `notify` (plik `supabase/functions/notify/index.ts`) tak samo jak `route` i wyłącz w niej **Verify JWT**. Klucze VAPID funkcja tworzy sama przy pierwszym uruchomieniu – nic nie trzeba dodawać.
 
 ### 4. GitHub Pages (hosting aplikacji)
 Repozytorium → **Settings → Pages** → *Source: Deploy from a branch* → `main` / `/ (root)` → **Save**.

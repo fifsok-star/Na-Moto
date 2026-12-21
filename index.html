@@ -227,18 +227,64 @@
     <div id="admin-list" class="list"></div>
   </div>
 
-  <!-- PROFIL -->
+  <!-- USTAWIENIA -->
   <div id="view-profile" class="view page" hidden>
-    <header class="page-head"><h2>Profil</h2></header>
+    <header class="page-head"><h2>Ustawienia</h2></header>
+
     <form id="profile-form" class="card stack">
+      <h3>👤 Profil</h3>
       <div class="row"><span id="profile-avatar"></span><button type="button" class="btn sm" id="profile-pick-avatar">🖼️ Zmień awatar</button></div>
       <label>Ksywka<input name="display_name" required maxlength="40"></label>
       <label>Motocykl<input name="bike" maxlength="60"></label>
-      <button class="btn primary" type="submit">Zapisz</button>
+      <button class="btn primary" type="submit">Zapisz profil</button>
     </form>
+
+    <div class="card stack" id="notify-card">
+      <h3>🔔 Powiadomienia</h3>
+      <p class="small muted" id="push-status">Sprawdzam…</p>
+      <div class="row wrap">
+        <button class="btn primary" id="push-on">Włącz na tym urządzeniu</button>
+        <button class="btn" id="push-off" hidden>Wyłącz na tym urządzeniu</button>
+        <button class="btn ghost" id="push-test" hidden>Pokaż testowe</button>
+      </div>
+      <p class="small notice" id="push-ios" hidden>Na iPhonie powiadomienia działają tylko w zainstalowanej aplikacji: Safari → Udostępnij → „Do ekranu początkowego”, potem otwórz Na Moto z ikony.</p>
+      <div class="set-list">
+        <label class="switch"><span>💬 Nowe wiadomości w czacie moich przejazdów</span><input type="checkbox" data-set="notify.chat"></label>
+        <label class="switch"><span>🏍️ Nowe wspólne przejazdy</span><input type="checkbox" data-set="notify.rides"></label>
+        <label class="switch"><span>👥 Ktoś dołącza do mojego przejazdu</span><input type="checkbox" data-set="notify.joins"></label>
+        <label class="switch admin-only" hidden><span>🛡️ Nowe konta do zatwierdzenia</span><input type="checkbox" data-set="notify.admin"></label>
+      </div>
+    </div>
+
     <div class="card stack">
+      <h3>📍 Lokalizacja</h3>
+      <p class="small muted" id="loc-status">Sprawdzam…</p>
+      <button class="btn primary" id="loc-allow">Zezwól na lokalizację</button>
+      <p class="small notice" id="loc-help" hidden></p>
+      <div class="set-list">
+        <label class="switch"><span>Start trasy z mojej lokalizacji</span><input type="checkbox" data-set="loc.useMe"></label>
+        <label class="switch"><span>Śledź moją pozycję na mapie na żywo</span><input type="checkbox" data-set="loc.follow"></label>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <h3>🗺️ Planowanie tras</h3>
+      <label>Domyślny styl jazdy
+        <select data-set="plan.style"><option value="fast">⚡ Najszybciej</option><option value="curvy">〰️ Kręto</option><option value="extra">🌀 Bardzo kręto</option></select></label>
+      <div class="set-list">
+        <label class="switch"><span>Omijaj drogi płatne</span><input type="checkbox" data-set="plan.avoidTolls"></label>
+        <label class="switch"><span>Omijaj promy</span><input type="checkbox" data-set="plan.avoidFerries"></label>
+      </div>
+      <label>Domyślna długość przejażdżki (km)<input type="number" min="30" max="500" step="10" data-set="plan.loopKm" inputmode="numeric"></label>
+      <label>Podkład mapy
+        <select data-set="map.layer"><option value="osm">Drogowa</option><option value="dark">Ciemna</option><option value="topo">Teren</option></select></label>
+      <label class="switch"><span>Ekran nie gaśnie podczas oglądania mapy</span><input type="checkbox" data-set="map.wakeLock"></label>
+    </div>
+
+    <div class="card stack">
+      <h3>📱 Aplikacja</h3>
       <button class="btn" id="install-btn" hidden>📲 Zainstaluj aplikację</button>
-      <p class="small muted" id="install-hint">Na iPhonie: Udostępnij → „Do ekranu początkowego”.</p>
+      <p class="small muted" id="install-hint">Na iPhonie: Safari → Udostępnij → „Do ekranu początkowego”.</p>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
     </div>
     <p class="small muted center">Mapy © OpenStreetMap · trasy: openrouteservice · miejsca: Overpass</p>
@@ -249,7 +295,7 @@
     <button data-view="rides"><span>🏍️</span>Przejazdy</button>
     <button data-view="routes"><span>⭐</span>Trasy</button>
     <button data-view="admin" hidden><span>🛡️</span>Admin<i class="badge" id="admin-badge" hidden></i></button>
-    <button data-view="profile"><span>👤</span>Profil</button>
+    <button data-view="profile"><span>⚙️</span>Ustawienia</button>
   </nav>
 </section>
 

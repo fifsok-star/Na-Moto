@@ -1,2 +1,5 @@
 [functions.route]
 verify_jwt = false
+
+[functions.notify]
+verify_jwt = false

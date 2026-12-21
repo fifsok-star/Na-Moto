@@ -1,0 +1,73 @@
+// Na Moto: powiadomienia push (wywołuje ją sama baza). Klucze VAPID tworzy przy pierwszym uruchomieniu.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+const out = (b: unknown) => new Response(JSON.stringify(b), { headers: { ...CORS, "Content-Type": "application/json" } });
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const APP = "https://fifsok-star.github.io/Na-Moto/";
+
+async function vapid() {
+  const { data } = await sb.from("app_secrets").select("value").eq("name", "vapid").maybeSingle();
+  if (data) return data.value;
+  await sb.from("app_secrets").insert({ name: "vapid", value: webpush.generateVAPIDKeys() });
+  const { data: d } = await sb.from("app_secrets").select("value").eq("name", "vapid").single();
+  return d!.value;
+}
+
+const name = async (id: string) => (await sb.from("profiles").select("display_name").eq("id", id).single()).data?.display_name ?? "Ktoś";
+const members = async (ride: string) => ((await sb.from("ride_participants").select("user_id").eq("ride_id", ride)).data ?? []).map((r) => r.user_id);
+
+async function build(table: string, id: string) {
+  if (table === "messages") {
+    const { data: m } = await sb.from("messages").select("body, user_id, ride_id, rides(title)").eq("id", id).single();
+    if (!m) return null;
+    const to = (await members(m.ride_id)).filter((u) => u !== m.user_id);
+    return { kind: "chat", to, title: `💬 ${(m as any).rides?.title ?? "Przejazd"}`, body: `${await name(m.user_id)}: ${m.body.slice(0, 140)}`, url: `#ride=${m.ride_id}&tab=chat`, tag: `chat-${m.ride_id}` };
+  }
+  if (table === "rides") {
+    const { data: r } = await sb.from("rides").select("*").eq("id", id).single();
+    if (!r) return null;
+    const to = ((await sb.from("profiles").select("id").eq("status", "approved")).data ?? []).map((p) => p.id).filter((u) => u !== r.organizer);
+    const when = new Date(r.depart_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    return { kind: "rides", to, title: `🏍️ Nowy przejazd: ${r.title}`, body: `${await name(r.organizer)} zaprasza · ${when} · ${r.meet_name}`, url: `#ride=${r.id}`, tag: `ride-${r.id}` };
+  }
+  if (table === "ride_participants") {
+    const [ride, user] = id.split(":");
+    const { data: r } = await sb.from("rides").select("title, organizer").eq("id", ride).single();
+    if (!r || r.organizer === user) return null;
+    const to = (await members(ride)).filter((u) => u !== user);
+    return { kind: "joins", to, title: `👥 ${r.title}`, body: `${await name(user)} dołącza do przejazdu`, url: `#ride=${ride}`, tag: `ride-${ride}` };
+  }
+  if (table === "profiles") {
+    const to = ((await sb.from("profiles").select("id").eq("is_admin", true).eq("status", "approved")).data ?? []).map((p) => p.id);
+    return { kind: "admin", to, title: "🛡️ Nowe konto do zatwierdzenia", body: `${await name(id)} czeka na akceptację`, url: "#admin", tag: "admin" };
+  }
+  if (table === "approved") {
+    return { kind: "account", to: [id], title: "✅ Konto zatwierdzone", body: "Witaj w Na Moto! Możesz już planować trasy i dołączać do przejazdów.", url: "#", tag: "account" };
+  }
+  return null;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const keys = await vapid();
+  if (req.method === "GET") return out({ publicKey: keys.publicKey });
+  const { table, id } = await req.json();
+  if (!table || !id) return out({ error: "brak danych" });
+  // każde zdarzenie wysyłamy tylko raz
+  const { error: dup } = await sb.from("push_log").insert({ key: `${table}:${id}` });
+  if (dup) return out({ skipped: true });
+  const ev = await build(table, String(id));
+  if (!ev || !ev.to.length) return out({ sent: 0 });
+  const { data: profs } = await sb.from("profiles").select("id, settings").in("id", ev.to);
+  const users = (profs ?? []).filter((p) => p.settings?.notify?.[ev.kind] !== false).map((p) => p.id);
+  const { data: subs } = await sb.from("push_subscriptions").select("*").in("user_id", users);
+  webpush.setVapidDetails(APP, keys.publicKey, keys.privateKey);
+  const payload = JSON.stringify({ title: ev.title, body: ev.body, url: APP + ev.url, tag: ev.tag });
+  await Promise.all((subs ?? []).map(async (s) => {
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { TTL: 86400 }); }
+    catch (e) { if ([404, 410].includes((e as any).statusCode)) await sb.from("push_subscriptions").delete().eq("endpoint", s.endpoint); }
+  }));
+  return out({ sent: subs?.length ?? 0 });
+});
