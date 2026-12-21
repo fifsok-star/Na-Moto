@@ -299,6 +299,20 @@ function openSheet(html) {
   $('#sheet-content').innerHTML = html;
   $('#view-plan').classList.add('has-sheet');
 }
+// Zamknięcie trasy i start nowego planowania
+export function resetPlan(keepStart = true) {
+  poiToken++;
+  P.results = []; P.sel = 0; P.pois = []; P.addedPois = []; P.saved = null; P.poiPlan = null;
+  P.routeLayer.clearLayers(); P.poiLayer.clearLayers();
+  const start = keepStart ? P.points[0] : (settings.get('loc.useMe') ? ME() : null);
+  P.points = [start, null];
+  renderPoints();
+  renderMarkers();
+  closeSheet();
+  $('#planner').classList.remove('collapsed');
+  if (P.mode === 'ab') setTimeout(() => $$('#points input')[1]?.focus(), 50);
+}
+
 export function closeSheet() {
   $('#sheet').hidden = true;
   $('#view-plan').classList.remove('has-sheet');
@@ -336,7 +350,8 @@ async function go() {
     renderSheet();
     loadPois();
   } catch (e) {
-    openSheet(`<div class="notice" style="margin-top:6px">${esc(errMsg(e))}</div>`);
+    openSheet(`<div class="sheet-top"><span class="muted small">Nie udało się</span><button class="icon-btn" id="close-route" aria-label="Zamknij">✕</button></div><div class="notice">${esc(errMsg(e))}</div>`);
+    $('#close-route').addEventListener('click', closeSheet);
   } finally {
     btn.disabled = false;
   }
@@ -385,7 +400,9 @@ function renderSheet() {
     </button>`).join('')}</div>` : `<h3 style="margin-bottom:8px">${esc(r.label)}</h3>`;
 
   const pct = (x) => `${Math.round(x * 100)}%`;
-  const html = `${variants}
+  const html = `<div class="sheet-top"><span class="muted small">${r.kind === 'loop' ? '🔄 Przejażdżka' : '🏁 Trasa do celu'}</span>
+      <span class="row"><button class="btn sm" id="new-route">＋ Nowa trasa</button><button class="icon-btn" id="close-route" aria-label="Zamknij trasę">✕</button></span></div>
+    ${variants}
     <div class="stats">
       <div class="stat"><b>${fmtKm(r.distance)}</b><span>dystans</span></div>
       <div class="stat"><b>${fmtTime(r.duration)}</b><span>czas jazdy</span></div>
@@ -410,6 +427,8 @@ function renderSheet() {
   openSheet(html);
 
   $$('.variant').forEach((b) => b.addEventListener('click', () => select(+b.dataset.v)));
+  $('#close-route').addEventListener('click', () => resetPlan(true));
+  $('#new-route').addEventListener('click', () => resetPlan(true));
   updateExportLinks();
   $('#ex-gpx').addEventListener('click', () => {
     const name = routeName();

@@ -14,6 +14,8 @@ Aplikacja PWA dla paczki znajomych: planowanie **krętych tras motocyklowych** (
 - **Konta zatwierdzane przez admina**: każdy może się zarejestrować w aplikacji, ale dopóki admin nie zatwierdzi konta, nic nie widzi.
 - **Ustawienia**: każdy ustawia sobie powiadomienia, domyślny styl trasy, omijanie płatnych dróg i promów, podkład mapy, lokalizację (start z mojej pozycji, śledzenie na żywo) i to, czy ekran ma nie gasnąć.
 - **Powiadomienia push**: nowe wiadomości w czacie, nowe przejazdy, dołączenia, nowe konta (admin), zatwierdzenie konta. Na iPhonie działają po dodaniu aplikacji do ekranu początkowego.
+- **Dzwonek 🔔**: aktywność (nowe przejazdy, wiadomości, dołączenia, nowe konta), lista czatów z nieprzeczytanymi i lista nadchodzących przejazdów z przyciskiem „Dołącz”.
+- **Animacja nowego przejazdu**: gdy ktoś opublikuje przejazd, u pozostałych motocykl przejeżdża po krętej drodze i pojawia się karta „Dołączam! / Zobacz / Później”.
 - **PWA**: instaluje się na telefonie jak zwykła aplikacja (Android, iPhone, Windows).
 
 ## Bezpieczeństwo: dlaczego repozytorium może być publiczne
@@ -68,9 +70,20 @@ where id = (select id from auth.users where email = 'twoj@email.pl');
 ```
 Od teraz zakładka **🛡️ Admin** pokazuje nowe rejestracje, a Ty je **zatwierdzasz** albo **odrzucasz**. Możesz też nadać uprawnienia admina komuś jeszcze.
 
-### 6. Instalacja na telefonie
-- **Android / Chrome**: menu ⋮ → *Zainstaluj aplikację* (albo przycisk w zakładce Profil).
-- **iPhone / Safari**: Udostępnij → *Do ekranu początkowego*.
+### 6. Instalacja (instrukcja jest też w aplikacji: ⚙️ Ustawienia → „Instrukcja instalacji”)
+
+**iPhone (Safari)**
+1. Otwórz https://fifsok-star.github.io/Na-Moto/ w **Safari** (nie w Messengerze ani Chrome).
+2. Stuknij **Udostępnij** (kwadrat ze strzałką w górę).
+3. Wybierz **„Do ekranu początkowego”** → **Dodaj**.
+4. Otwórz Na Moto **z ikony** → ⚙️ Ustawienia → Powiadomienia → **Włącz na tym urządzeniu** (iOS 16.4+), zezwól na lokalizację.
+
+**Android (Chrome)**
+1. Otwórz link w **Chrome**.
+2. Menu **⋮** → **„Zainstaluj aplikację”** (lub „Dodaj do ekranu głównego”) → **Zainstaluj**.
+3. Otwórz z ikony → ⚙️ Ustawienia → Powiadomienia → **Włącz na tym urządzeniu**, zezwól na lokalizację.
+
+**Komputer (Chrome / Edge)**: ikona instalacji w pasku adresu (monitor ze strzałką) → **Zainstaluj**.
 
 ---
 

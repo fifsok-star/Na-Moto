@@ -99,7 +99,7 @@ export async function createRide(ride) {
 export async function listRides() {
   const since = new Date(Date.now() - 12 * 3600e3).toISOString();
   const { data, error } = await sb.from('rides')
-    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(distance_m,duration_s,winkle,kind), ride_participants(user_id)')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name,avatar), route:routes(distance_m,duration_s,winkle,kind), ride_participants(user_id)')
     .gte('depart_at', since).order('depart_at');
   if (error) throw error;
   return data;
@@ -122,6 +122,33 @@ export async function leaveRide(rideId, uid) {
 export async function deleteRide(id) {
   const { error } = await sb.from('rides').delete().eq('id', id);
   if (error) throw error;
+}
+
+// ---------- Dzwonek ----------
+export async function myRidesFull(uid) {
+  const { data: mine, error } = await sb.from('ride_participants').select('ride_id').eq('user_id', uid);
+  if (error) throw error;
+  const ids = mine.map((r) => r.ride_id);
+  if (!ids.length) return [];
+  const { data, error: e2 } = await sb.from('rides').select('id, title, depart_at, organizer, created_at').in('id', ids);
+  if (e2) throw e2;
+  return data;
+}
+export async function recentMessages(rideIds) {
+  if (!rideIds.length) return [];
+  const { data, error } = await sb.from('messages')
+    .select('id, body, created_at, user_id, ride_id, profile:profiles(display_name,avatar)')
+    .in('ride_id', rideIds).order('created_at', { ascending: false }).limit(80);
+  if (error) throw error;
+  return data;
+}
+export async function recentJoins(rideIds) {
+  if (!rideIds.length) return [];
+  const { data, error } = await sb.from('ride_participants')
+    .select('ride_id, user_id, joined_at, profile:profiles(display_name,avatar)')
+    .in('ride_id', rideIds).order('joined_at', { ascending: false }).limit(50);
+  if (error) throw error;
+  return data;
 }
 
 // ---------- Chat ----------

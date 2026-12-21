@@ -50,7 +50,7 @@ function bindRules(form) {
   check();
 }
 
-// Pisanie hasła: motocykl przechyla się z lewej na prawą jak w zakrętach; po chwili bez pisania wraca do pionu
+// Pisanie (login, hasło): motocykl przechyla się z lewej na prawą jak w zakrętach; po chwili bez pisania wraca do pionu
 let leanTimer;
 function lean() {
   const m = $('#mascot');
@@ -61,8 +61,8 @@ function lean() {
 }
 
 export function initAuthUi() {
-  document.addEventListener('input', (e) => { if (e.target.matches?.('#auth .pw input')) lean(); });
-  document.addEventListener('focusout', (e) => { if (e.target.matches?.('#auth .pw input')) { clearTimeout(leanTimer); $('#mascot')?.classList.remove('lean'); } });
+  document.addEventListener('input', (e) => { if (e.target.matches?.('#auth input')) lean(); });
+  document.addEventListener('focusout', (e) => { if (e.target.matches?.('#auth input')) { clearTimeout(leanTimer); $('#mascot')?.classList.remove('lean'); } });
   $$('#auth .pw .eye').forEach((b) => {
     b.addEventListener('mousedown', (e) => e.preventDefault()); // nie zabieraj fokusu z pola
     b.addEventListener('click', () => {

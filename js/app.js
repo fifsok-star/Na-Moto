@@ -6,6 +6,9 @@ import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute } from './planner.js';
 import { initRides, loadRides, openRide } from './rides.js';
 import { initSettings, refreshPush, refreshLocation } from './settings.js';
+import { initFeed, refresh as refreshFeed } from './feed.js';
+import { showInstallGuide, isStandalone } from './install.js';
+$$('.install-guide').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); showInstallGuide(); }));
 import { fmtKm, fmtTime } from './geo.js';
 
 const S = { user: null, profile: null, started: false, view: 'plan' };
@@ -17,7 +20,6 @@ if ('serviceWorker' in navigator) {
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('#install-btn').hidden = false; });
 $('#install-btn').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install-btn').hidden = true; });
-if (window.matchMedia('(display-mode: standalone)').matches) $('#install-hint').hidden = true;
 
 // ---------------- Logowanie ----------------
 function showAuth(which) {
@@ -170,9 +172,18 @@ function startApp() {
   $('#app').hidden = false;
   if (S.started) return;
   S.started = true;
-  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab) };
+  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), goView: (v) => go(v) };
   initSettings(ctx);
   initPlanner(ctx);
+  initFeed(ctx);
+  // na telefonie bez instalacji: raz pokaż instrukcję
+  try {
+    const k = 'nm_install_shown_' + S.user.id;
+    if (!isStandalone() && matchMedia('(pointer: coarse)').matches && !localStorage.getItem(k)) {
+      localStorage.setItem(k, '1');
+      setTimeout(() => { if ($('#modal').hidden) showInstallGuide(); }, 1500);
+    }
+  } catch { /* brak */ }
   initRides(ctx);
   $$('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
   if (S.profile.is_admin) {
@@ -207,7 +218,7 @@ function go(view) {
   $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   for (const v of ['plan', 'rides', 'routes', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;
   if (view === 'plan') invalidate();
-  if (view === 'rides') loadRides();
+  if (view === 'rides') { loadRides(); refreshFeed(); }
   if (view === 'routes') loadRoutes();
   if (view === 'admin') loadAdmin();
   if (view === 'profile') { refreshPush(); refreshLocation(); }

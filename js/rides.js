@@ -2,6 +2,7 @@
 /* global L */
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox } from './ui.js';
 import { avatarHtml } from './avatars.js';
+import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
 import { CATEGORIES } from './pois.js';
@@ -57,7 +58,7 @@ function setTab(t) {
   $$('#ride-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   $('#ride-info').hidden = t !== 'info';
   $('#ride-chat').hidden = t !== 'chat';
-  if (t === 'chat') { R.unread = 0; $('#chat-badge').hidden = true; scrollChat(); }
+  if (t === 'chat') { R.unread = 0; $('#chat-badge').hidden = true; scrollChat(); if (R.ride) markChatSeen(R.ride.id); }
   else R.map?.invalidateSize();
 }
 
@@ -84,6 +85,7 @@ function closeRide(fromPop) {
   R.ride = null;
   if (!fromPop && history.state?.ride) history.back();
   if (!$('#view-rides').hidden) loadRides();
+  refreshFeed();
 }
 
 function isMember() {
@@ -194,6 +196,7 @@ async function setupChat() {
     for (const m of msgs) lastDay = appendMsg(m, lastDay);
     box.dataset.lastDay = lastDay;
     scrollChat();
+    if (R.tab === 'chat' || window.innerWidth >= 1100) markChatSeen(R.ride.id);
     const rideId = R.ride.id;
     R.unsub = api.subscribeMessages(rideId, async (m) => {
       if (!R.ride || R.ride.id !== rideId) return;
@@ -203,8 +206,8 @@ async function setupChat() {
         try { const fresh = await api.getRide(rideId); fresh.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name; R.avatars[p.user_id] = p.profile?.avatar || null; }); } catch { /* ok */ }
       }
       box.dataset.lastDay = appendMsg(m, box.dataset.lastDay || '');
-      if (R.tab !== 'chat') { R.unread++; $('#chat-badge').textContent = R.unread; $('#chat-badge').hidden = false; }
-      else scrollChat();
+      if (R.tab !== 'chat' && window.innerWidth < 1100) { R.unread++; $('#chat-badge').textContent = R.unread; $('#chat-badge').hidden = false; }
+      else { scrollChat(); markChatSeen(rideId); }
     });
   } catch (e) {
     box.innerHTML = `<div class="notice">${esc(errMsg(e))}</div>`;

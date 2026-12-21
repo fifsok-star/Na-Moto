@@ -97,6 +97,7 @@
         <a href="#" data-auth="register">Załóż konto</a>
         <a href="#" data-auth="reset">Nie pamiętam hasła</a>
       </div>
+      <button type="button" class="link center install-guide">📲 Jak zainstalować aplikację na telefonie?</button>
     </form>
 
     <form id="register-form" class="stack" hidden novalidate>
@@ -155,6 +156,7 @@
           <button data-mode="ab" class="on">🏁 Do celu</button>
           <button data-mode="loop">🔄 Przejażdżka</button>
         </div>
+        <span class="bell-slot"></span>
         <button class="icon-btn" id="planner-toggle" aria-label="Zwiń panel">▴</button>
       </div>
 
@@ -211,25 +213,25 @@
 
   <!-- PRZEJAZDY -->
   <div id="view-rides" class="view page" hidden>
-    <header class="page-head"><h2>Wspólne przejazdy</h2><button class="icon-btn" id="rides-refresh">↻</button></header>
+    <header class="page-head"><h2>Wspólne przejazdy</h2><span class="row"><button class="icon-btn" id="rides-refresh">↻</button><span class="bell-slot"></span></span></header>
     <div id="rides-list" class="list"></div>
   </div>
 
   <!-- MOJE TRASY -->
   <div id="view-routes" class="view page" hidden>
-    <header class="page-head"><h2>Moje trasy</h2></header>
+    <header class="page-head"><h2>Moje trasy</h2><span class="bell-slot"></span></header>
     <div id="routes-list" class="list"></div>
   </div>
 
   <!-- ADMIN -->
   <div id="view-admin" class="view page" hidden>
-    <header class="page-head"><h2>Konta użytkowników</h2><button class="icon-btn" id="admin-refresh">↻</button></header>
+    <header class="page-head"><h2>Konta użytkowników</h2><span class="row"><button class="icon-btn" id="admin-refresh">↻</button><span class="bell-slot"></span></span></header>
     <div id="admin-list" class="list"></div>
   </div>
 
   <!-- USTAWIENIA -->
   <div id="view-profile" class="view page" hidden>
-    <header class="page-head"><h2>Ustawienia</h2></header>
+    <header class="page-head"><h2>Ustawienia</h2><span class="bell-slot"></span></header>
 
     <form id="profile-form" class="card stack">
       <h3>👤 Profil</h3>
@@ -288,18 +290,20 @@
     <div class="card stack">
       <h3>📱 Aplikacja</h3>
       <button class="btn" id="install-btn" hidden>📲 Zainstaluj aplikację</button>
-      <p class="small muted" id="install-hint">Na iPhonie: Safari → Udostępnij → „Do ekranu początkowego”.</p>
+      <button class="btn install-guide">📖 Instrukcja instalacji (iPhone, Android, komputer)</button>
       <button class="btn ghost" data-action="logout">Wyloguj</button>
     </div>
     <p class="small muted center">Mapy © OpenStreetMap · trasy: openrouteservice · miejsca: Overpass</p>
   </div>
 
   <nav class="tabbar">
+    <div class="side-brand"><img src="icons/logo.svg" alt=""><span>Na Moto</span></div>
     <button data-view="plan" class="on"><span>🗺️</span>Planuj</button>
     <button data-view="rides"><span>🏍️</span>Przejazdy</button>
     <button data-view="routes"><span>⭐</span>Trasy</button>
     <button data-view="admin" hidden><span>🛡️</span>Admin<i class="badge" id="admin-badge" hidden></i></button>
     <button data-view="profile"><span>⚙️</span>Ustawienia</button>
+    <div class="side-bell bell-slot"></div>
   </nav>
 </section>
 
@@ -323,6 +327,20 @@
     </form>
   </div>
 </section>
+
+<!-- DZWONEK -->
+<div id="feed-panel" hidden>
+  <div class="feed-head">
+    <div class="seg small" id="feed-tabs">
+      <button data-tab="feed" class="on">🔔 Aktywność</button>
+      <button data-tab="chats">💬 Czaty <i class="badge" hidden></i></button>
+      <button data-tab="rides">🏍️ Przejazdy</button>
+    </div>
+    <button class="icon-btn" id="feed-close" aria-label="Zamknij">✕</button>
+  </div>
+  <div id="feed-body"></div>
+  <button class="link center" id="feed-readall">Oznacz wszystko jako przeczytane</button>
+</div>
 
 <!-- MODAL -->
 <div id="modal" class="modal" hidden>
