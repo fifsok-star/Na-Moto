@@ -8,6 +8,7 @@ export const BRANDS = [
   { id: 'midland', label: 'Midland' },
   { id: 'freedconn', label: 'FreedConn' },
   { id: 'lexin', label: 'Lexin' },
+  { id: 'noeci', label: 'Noeci GoCom' },
   { id: 'other', label: 'Inny' },
   { id: 'none', label: 'Nie mam interkomu' },
 ];
