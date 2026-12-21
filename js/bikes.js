@@ -52,46 +52,52 @@ const shine = (d) => `<path d="${d}" stroke="#fff" stroke-opacity=".5" stroke-wi
 
 const DRAW = {
   classic: (id, c) => `
-    ${wheel(id, 48, 70, 16.5)}
-    <path d="M48 70 L80 64" stroke="#2A2E39" stroke-width="5" stroke-linecap="round"/>
-    <path d="M40 51 L66 50" stroke="#2A2E39" stroke-width="3" stroke-linecap="round"/>
-    <path d="M58 50 L64 63" stroke="#C9A23A" stroke-width="3.4" stroke-linecap="round"/>
-    <path d="M84 72 C 76 76 62 76 56 72" stroke="url(#${id}c)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-    <path d="M40 60 L58 66 L60 72 L40 66 Z" fill="url(#${id}c)"/>
-    <path d="M72 54 L94 52 L98 66 L90 76 L76 76 L70 66 Z" fill="#30343F"/>
-    <path d="M75 57 H93 M74 61 H95 M75 65 H95 M77 69 H93" stroke="#4A505E" stroke-width="1.3"/><circle cx="81" cy="71" r="3.4" fill="#5A606E"/>
-    <path d="M66 50 L96 50 L112 36" stroke="#2A2E39" stroke-width="3.2" fill="none" stroke-linejoin="round"/>
-    <path d="M32 44 L56 46 L58 52 L40 51 Z" fill="${c}"/><path d="M30 43.5 L34 44 L33.5 47 L29.5 46.5 Z" fill="#E53935"/>
-    <path d="M48 44.5 C 54 42 66 42.5 72 44 L 72 48.5 L 52 49 Z" fill="#14161B"/>
-    <path d="M68 43 C 70 33 90 30 102 35 L 104 42 L 98 49 L 70 49 Z" fill="${c}"/>
-    <path d="M68 43 C 70 33 90 30 102 35 L 104 42 L 98 49 L 70 49 Z" fill="url(#${id}t)"/>
-    ${shine('M76 38 C 84 34 94 34 99 36.5')}
-    ${wheel(id, 124, 70, 16.5)}
-    <path d="M110 34 L124 70" stroke="url(#${id}c)" stroke-width="4.2" stroke-linecap="round"/>
-    <path d="M112 54 C 118 48 132 50 138 60" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M104 29 L114 27 L118 24" stroke="#1B1E26" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M110 27 L108 19" stroke="#8E97A8" stroke-width="1.4"/><ellipse cx="107.5" cy="17.5" rx="3.6" ry="2.4" fill="#2A2E39" stroke="#8E97A8" stroke-width="1"/>
-    ${lamp(118, 37)}`,
+    ${wheel(id, 46, 69, 17)}
+    <path d="M24 60 C 24 46 40 44 58 50" stroke="url(#${id}c)" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+    <path d="M46 69 L78 65" stroke="#2A2E39" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M44 48 L52 66" stroke="url(#${id}c)" stroke-width="3.2" stroke-linecap="round"/><path d="M44 48 L52 66" stroke="#7d8594" stroke-width="1" stroke-dasharray="1.4 1.4"/>
+    <path d="M96 66 C 84 64 64 62 40 54" stroke="url(#${id}c)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M40 54 L22 50" stroke="url(#${id}c)" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M70 52 L96 52 L98 70 L74 72 Z" fill="#3A3F4D"/>
+    <path d="M74 52 V70 M78 52 V71 M82 52 V71 M86 52 V71 M90 52 V71 M94 52 V70" stroke="url(#${id}c)" stroke-width="1.6"/>
+    <circle cx="80" cy="66" r="4.5" fill="url(#${id}c)"/>
+    <path d="M36 44 L74 44 L74 49 L38 50 Q 34 49 36 44 Z" fill="#6B3F22"/>
+    <path d="M38 45.5 H72" stroke="#8B5A35" stroke-width="1" stroke-dasharray="2 1.6"/>
+    <path d="M64 48 L98 48 L110 34" stroke="#2A2E39" stroke-width="3" fill="none" stroke-linejoin="round"/>
+    <path d="M70 42 C 70 32 92 30 102 36 C 104 40 102 45 96 47 L 74 47 Z" fill="${c}"/>
+    <path d="M70 42 C 70 32 92 30 102 36 C 104 40 102 45 96 47 L 74 47 Z" fill="url(#${id}t)"/>
+    <path d="M73 40 C 80 36 92 35 100 38" stroke="#fff" stroke-width="2.4" fill="none" opacity=".85"/>
+    <ellipse cx="86" cy="42" rx="5" ry="3.4" fill="#1B1E26"/><ellipse cx="86" cy="42" rx="3.2" ry="2" fill="url(#${id}c)"/>
+    ${wheel(id, 124, 69, 17)}
+    <path d="M110 36 L124 69" stroke="url(#${id}c)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M110 58 C 116 50 132 50 140 60" stroke="url(#${id}c)" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M100 26 C 104 24 112 24 114 30" stroke="#1B1E26" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <circle cx="100" cy="25" r="2.6" fill="url(#${id}c)"/>
+    <circle cx="116" cy="36" r="7.2" fill="url(#${id}c)"/><circle cx="117" cy="36" r="5.6" fill="#FFF1C2" class="sc-light"/><circle cx="116" cy="34.5" r="1.6" fill="#fff"/>`,
 
   naked: (id, c) => `
     ${wheel(id, 46, 70, 16.5, { spokes: false })}
-    <path d="M46 70 L80 63" stroke="#2A2E39" stroke-width="5.5" stroke-linecap="round"/>
-    <path d="M56 50 L64 63" stroke="#C9A23A" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M30 40 L56 45 L60 50 L44 50 Z" fill="${c}"/><path d="M28 39.5 L32 40.2 L31.6 43 L27.8 42.4 Z" fill="#E53935"/>
-    <path d="M46 43 C 52 41 62 41.5 66 43 L 66 47.5 L 50 48 Z" fill="#14161B"/>
-    <path d="M84 74 L60 66 L56 60 L64 60 L88 70 Z" fill="url(#${id}c)"/>
-    <path d="M70 52 L94 50 L98 64 L90 74 L76 74 L70 64 Z" fill="#30343F"/>
-    <path d="M74 56 H94 M73 60 H96 M75 64 H95" stroke="#4A505E" stroke-width="1.3"/>
-    <path d="M96 46 L106 46 L108 60 L98 62 Z" fill="#1B1E26"/><path d="M98 49 H106 M98 53 H107 M98 57 H107" stroke="#3A3F4D" stroke-width="1"/>
-    <path d="M64 44 L70 34 L96 31 L106 38 L102 46 L68 49 Z" fill="${c}"/>
-    <path d="M64 44 L70 34 L96 31 L106 38 L102 46 L68 49 Z" fill="url(#${id}t)"/>
-    <path d="M86 40 L100 38 L98 45 L88 46 Z" fill="#000" opacity=".22"/>
-    ${shine('M72 36 L94 33')}
+    <circle cx="46" cy="70" r="12.3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".9"/>
+    <path d="M46 70 L80 62" stroke="#14161B" stroke-width="6" stroke-linecap="round"/>
+    <path d="M60 50 L68 62" stroke="#E53935" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M86 74 L74 76 L70 70 L84 68 Z" fill="#14161B"/><path d="M74 70 L68 73" stroke="url(#${id}c)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M70 50 L96 48 L100 64 L90 74 L76 72 L70 62 Z" fill="#1E2129"/>
+    <path d="M74 54 L96 52 M73 58 L98 56 M75 62 L97 60" stroke="#3A3F4D" stroke-width="1.4"/>
+    <path d="M98 44 L108 46 L108 62 L100 64 Z" fill="#14161B"/><path d="M100 48 H107 M100 52 H107 M100 56 H107 M100 60 H107" stroke="#3A3F4D" stroke-width="1"/>
+    <path d="M26 30 L44 38 L60 44 L46 46 L30 36 Z" fill="${c}"/>
+    <path d="M22 28 L28 30 L28 33 L23 31.5 Z" fill="#E53935"/>
+    <path d="M44 38 C 52 37 60 38 64 40 L 62 45 L 48 44 Z" fill="#14161B"/>
+    <path d="M62 42 L66 33 L82 28 L100 30 L108 38 L102 46 L66 48 Z" fill="${c}"/>
+    <path d="M62 42 L66 33 L82 28 L100 30 L108 38 L102 46 L66 48 Z" fill="url(#${id}t)"/>
+    <path d="M82 28 L88 44 L100 30" fill="#000" opacity=".25"/>
+    <path d="M70 34 L80 30.5" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
     ${wheel(id, 124, 70, 16.5, { spokes: false })}
-    <path d="M110 34 L124 70" stroke="#C9A23A" stroke-width="4.6" stroke-linecap="round"/>
-    <path d="M114 56 C 120 50 130 52 136 60" stroke="${c}" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-    <path d="M102 28 L114 26" stroke="#1B1E26" stroke-width="3" stroke-linecap="round"/>
-    <path d="M112 32 L122 34 L120 42 L112 40 Z" fill="#2A2E39"/><path d="M114 34 L121 35.4 L120 40.4 L114 39 Z" fill="#FFF1C2" class="sc-light"/>`,
+    <circle cx="124" cy="70" r="12.3" fill="none" stroke="${c}" stroke-width="1.2" opacity=".9"/>
+    <path d="M110 34 L124 70" stroke="#C9A23A" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M116 56 C 121 52 128 53 132 58" stroke="#14161B" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M100 26 L118 24" stroke="#14161B" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M110 30 L124 31 L122 40 L112 39 Z" fill="#14161B"/>
+    <path d="M113 32.5 L122 33.2 M113 36.5 L121 37" stroke="#BFE8FF" stroke-width="1.8" stroke-linecap="round" class="sc-light"/>`,
 
   sport: (id, c) => `
     ${wheel(id, 46, 70, 16.5, { spokes: false })}
@@ -134,24 +140,29 @@ const DRAW = {
 
   adv: (id, c) => `
     ${wheel(id, 46, 68, 17)}
-    <path d="M46 68 L80 62" stroke="#2A2E39" stroke-width="5" stroke-linecap="round"/>
-    <rect x="22" y="44" width="26" height="20" rx="3" fill="#3A3F4D"/><rect x="22" y="44" width="26" height="5" rx="2" fill="#2A2E39"/>
-    <path d="M26 52 H44" stroke="#5A606E" stroke-width="1.4"/>
-    <path d="M30 40 L58 42 L62 48 L36 46 Z" fill="${c}"/>
-    <path d="M44 38 C 54 36 66 37 72 39 L 72 44 L 46 44 Z" fill="#14161B"/>
-    <path d="M70 58 L94 56 L98 70 L76 72 Z" fill="#30343F"/>
-    <path d="M70 56 L68 46 M98 56 C 104 62 102 68 98 70" stroke="#5A606E" stroke-width="2.2" fill="none"/>
-    <path d="M86 74 C 74 76 60 74 54 66 L 42 58" stroke="url(#${id}c)" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M68 40 C 70 30 92 26 104 32 L 106 42 L 98 52 L 70 52 Z" fill="${c}"/>
-    <path d="M68 40 C 70 30 92 26 104 32 L 106 42 L 98 52 L 70 52 Z" fill="url(#${id}t)"/>
-    <path d="M86 44 L96 42 L100 52 L90 54 Z" fill="#1B1E26" opacity=".5"/>
-    ${shine('M74 34 C 82 30 94 29 100 32')}
-    <path d="M104 22 L114 14 L118 18 L110 30 Z" fill="#9FD3FF" opacity=".55"/>
-    <path d="M100 28 L110 26" stroke="#1B1E26" stroke-width="3" stroke-linecap="round"/>
-    ${wheel(id, 126, 68, 18.5)}
-    <path d="M110 30 L126 68" stroke="#C9A23A" stroke-width="4.4" stroke-linecap="round"/>
-    <path d="M112 40 L132 48 L118 50 Z" fill="${c}"/>
-    ${lamp(114, 36, 3.4)}`,
+    <path d="M46 68 L80 60" stroke="#2A2E39" stroke-width="5" stroke-linecap="round"/>
+    <path d="M56 44 L64 60" stroke="#C9A23A" stroke-width="3.6" stroke-linecap="round"/>
+    <rect x="16" y="40" width="30" height="24" rx="3" fill="#B9C0CC"/><rect x="16" y="40" width="30" height="24" rx="3" fill="url(#${id}t)" opacity=".7"/>
+    <path d="M16 46 H46 M30 40 V64" stroke="#8E97A8" stroke-width="1.2"/><rect x="27" y="50" width="6" height="4" rx="1" fill="#3A3F4D"/>
+    <rect x="20" y="22" width="22" height="16" rx="3" fill="#B9C0CC"/><path d="M20 28 H42" stroke="#8E97A8" stroke-width="1.2"/>
+    <path d="M28 38 L60 40 L62 44 L32 44 Z" fill="${c}"/>
+    <path d="M42 34 C 50 32 64 32 70 34 L 70 40 L 44 40 Z" fill="#14161B"/>
+    <path d="M70 54 L96 52 L100 66 L92 74 L76 74 L70 64 Z" fill="#30343F"/>
+    <path d="M68 74 L98 74 L102 66 L96 66 L92 70 L72 70 Z" fill="#8E97A8"/>
+    <path d="M100 44 C 110 52 108 64 98 70" stroke="#3A3F4D" stroke-width="2.6" fill="none"/>
+    <path d="M84 76 C 72 78 62 74 56 66 L 46 56" stroke="url(#${id}c)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M66 36 C 66 26 90 20 104 26 L 110 38 L 102 52 L 70 54 Z" fill="${c}"/>
+    <path d="M66 36 C 66 26 90 20 104 26 L 110 38 L 102 52 L 70 54 Z" fill="url(#${id}t)"/>
+    <path d="M84 40 L100 38 L102 50 L88 52 Z" fill="#14161B" opacity=".55"/>
+    ${shine('M72 30 C 80 25 94 23 102 26')}
+    <path d="M104 26 L110 8 L120 10 L114 28 Z" fill="#9FD3FF" opacity=".5" stroke="#9FD3FF" stroke-opacity=".7"/>
+    <path d="M100 22 L114 20" stroke="#1B1E26" stroke-width="3" stroke-linecap="round"/>
+    <path d="M112 18 L118 16 L119 22 Z" fill="${c}"/>
+    ${wheel(id, 127, 68, 19.5)}
+    <path d="M110 28 L127 68" stroke="#C9A23A" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M108 40 L134 44 L124 48 Z" fill="${c}"/>
+    <path d="M106 30 L118 32 L118 42 L108 41 Z" fill="#2A2E39"/>
+    <circle cx="112" cy="34.5" r="2.6" fill="#FFF1C2" class="sc-light"/><circle cx="114" cy="39" r="1.8" fill="#FFF1C2" class="sc-light"/>`,
 
   cross: (id, c) => `
     ${wheel(id, 44, 66, 17, { knobby: true })}
