@@ -79,10 +79,11 @@ export async function openRide(id, tab = 'info') {
   }
 }
 
-function closeRide(fromPop) {
+export function closeRide(fromPop) {
+  if ($('#ride').hidden) return;
   $('#ride').hidden = true;
   R.unsub?.(); R.unsub = null;
-  try { R.map?.stop(); R.map?.remove(); } catch { /* już usunięta */ } R.map = null;
+  try { R.map?.stop(); R.map?.remove(); } catch { /* już usunięta */ } R.map = null; propLayer = null;
   R.ride = null;
   if (!fromPop && history.state?.ride) history.back();
   if (!$('#view-rides').hidden) loadRides();
@@ -130,6 +131,8 @@ function renderRide() {
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
     ${intercomCard(r, member, organizer)}
+    ${route && member ? `<button class="btn block edit-route-btn" id="ride-edit-route">${organizer ? '✏️ Edytuj trasę przejazdu' : '✏️ Zaproponuj zmianę trasy'}</button>` : ''}
+    <div id="proposals"></div>
     ${route ? `<div class="stats">
       <div class="stat"><b>${fmtKm(route.distance_m)}</b><span>dystans</span></div>
       <div class="stat"><b>${fmtTime(route.duration_s)}</b><span>czas jazdy</span></div>
@@ -151,6 +154,7 @@ function renderRide() {
     </div>`;
 
   // Mapa
+  propLayer = null;
   R.map?.remove();
   R.map = createMap($('#ride-map'));
   const layer = L.layerGroup().addTo(R.map);
@@ -168,6 +172,8 @@ function renderRide() {
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   $('#ride-invite')?.addEventListener('click', () => openInvite(r));
+  $('#ride-edit-route')?.addEventListener('click', () => { const ride = r; closeRide(); R.ctx.editRoute(ride, organizer); });
+  loadProposals();
   $('#ic-edit')?.addEventListener('click', () => editIntercom(r));
   $('#cardo-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.cardo_link); toast('Link Cardo skopiowany 📋'); } catch { toast('Nie udało się skopiować', true); } });
   $$('#ride-vis button').forEach((b) => b.addEventListener('click', async () => {
@@ -361,4 +367,69 @@ async function editIntercom(r) {
   const fields = { intercom: ic, cardo_link: cardo || null, intercom_note: $('#ic-note').value.trim() || null };
   try { await api.updateRide(r.id, fields); Object.assign(r, fields); renderRide(); toast('Zapisano ustawienia interkomu'); }
   catch (e) { toast(errMsg(e), true); }
+}
+
+// ---------------- Propozycje zmian trasy ----------------
+let propLayer = null;
+async function loadProposals() {
+  const r = R.ride;
+  const box = $('#proposals');
+  if (!r || !box) return;
+  let list = [];
+  try { list = await api.listProposals(r.id); } catch { return; } // tabela może jeszcze nie istnieć
+  if (R.ride?.id !== r.id) return;
+  const uid = R.ctx.user.id;
+  const organizer = r.organizer === uid || R.ctx.profile.is_admin;
+  const pending = list.filter((p) => p.status === 'pending');
+  const done = list.filter((p) => p.status !== 'pending').slice(0, 5);
+  if (!list.length) { box.innerHTML = ''; return; }
+  const base = r.route?.distance_m || 0;
+  const row = (p) => {
+    const d = ((p.route?.distance_m || 0) - base) / 1000;
+    const status = p.status === 'accepted' ? '<span class="tag">✅ przyjęta</span>' : p.status === 'rejected' ? '<span class="tag full">✖ odrzucona</span>' : '<span class="tag pend">⏳ czeka</span>';
+    return `<div class="prop ${p.status}" data-id="${p.id}">
+      <div class="prop-head">${avatarHtml(p.profile?.display_name, p.author, p.profile?.avatar, 30)}
+        <span><b>${esc(p.author === uid ? 'Ty' : p.profile?.display_name || 'Uczestnik')}</b><small>${fmtDate(p.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+        · ${fmtKm(p.route?.distance_m || 0)}${p.status === 'pending' ? ` (${d >= 0 ? '+' : ''}${Math.round(d)} km)` : ''}</small></span>${status}</div>
+      ${p.note ? `<p>${esc(p.note)}</p>` : ''}
+      ${p.status === 'pending' ? `<div class="row wrap">
+        <button class="btn sm" data-prev="${p.id}">👁 Pokaż na mapie</button>
+        ${organizer ? `<button class="btn sm primary" data-acc="${p.id}">✅ Akceptuj</button><button class="btn sm danger" data-rej="${p.id}">✖ Odrzuć</button>` : ''}
+        ${p.author === uid && !organizer ? `<button class="btn sm ghost" data-wd="${p.id}">Wycofaj</button>` : ''}
+      </div>` : ''}
+    </div>`;
+  };
+  box.innerHTML = `<div class="section-title">📝 Propozycje zmian trasy ${pending.length ? `<span class="badge">${pending.length}</span>` : ''}</div>
+    ${pending.length ? pending.map(row).join('') : '<p class="small muted">Brak oczekujących propozycji.</p>'}
+    ${done.length ? `<details class="prop-hist"><summary class="small muted">Historia (${done.length})</summary>${done.map(row).join('')}</details>` : ''}`;
+  const find = (id) => list.find((p) => p.id === id);
+  $$('[data-prev]', box).forEach((b) => b.addEventListener('click', () => previewProposal(find(b.dataset.prev))));
+  $$('[data-acc]', box).forEach((b) => b.addEventListener('click', async () => {
+    if (!(await confirmBox('Zaakceptować zmianę?', 'Trasa przejazdu zostanie podmieniona na proponowaną. Uczestnicy dostaną informację w czacie.', 'Akceptuj'))) return;
+    try { await api.acceptProposal(b.dataset.acc); toast('✅ Trasa zaktualizowana'); R.ride = await api.getRide(r.id); renderRide(); }
+    catch (e) { toast(errMsg(e), true); }
+  }));
+  $$('[data-rej]', box).forEach((b) => b.addEventListener('click', async () => {
+    const res = await modal(`<h3>Odrzucić propozycję?</h3><label>Powód (opcjonalnie)<input id="rej-r" maxlength="200" placeholder="np. za daleko na jeden dzień"></label>
+      <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn danger" data-result="ok">Odrzuć</button></div>`);
+    if (res !== 'ok') return;
+    try { await api.rejectProposal(b.dataset.rej, $('#rej-r').value.trim()); toast('Propozycja odrzucona'); loadProposals(); }
+    catch (e) { toast(errMsg(e), true); }
+  }));
+  $$('[data-wd]', box).forEach((b) => b.addEventListener('click', async () => {
+    try { await api.withdrawProposal(b.dataset.wd); toast('Propozycja wycofana'); loadProposals(); } catch (e) { toast(errMsg(e), true); }
+  }));
+}
+
+function previewProposal(p) {
+  if (!R.map || !p?.route?.geometry) return;
+  if (propLayer) R.map.removeLayer(propLayer);
+  propLayer = L.layerGroup().addTo(R.map);
+  const ll = p.route.geometry.map((c) => [c[1], c[0]]);
+  L.polyline(ll, { color: '#1B0F2E', weight: 9, opacity: 0.6 }).addTo(propLayer);
+  const line = L.polyline(ll, { color: '#B388FF', weight: 5, dashArray: '10 8' }).addTo(propLayer);
+  (p.route.pois || []).forEach((x) => L.circleMarker([x.lat, x.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#B388FF', fillOpacity: 1 }).bindTooltip(esc(x.name)).addTo(propLayer));
+  R.map.fitBounds(line.getBounds().extend(R.map.getBounds()), { padding: [16, 16], animate: false });
+  $('#ride-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast('Fioletowa przerywana linia = proponowana trasa, pomarańczowa = obecna', false, 4500);
 }

@@ -157,6 +157,41 @@ export async function updateRide(id, fields) {
   if (error) throw error;
 }
 
+// ---------- Propozycje zmian trasy ----------
+export async function proposeRoute(rideId, route, note) {
+  const { data, error } = await sb.from('route_proposals').insert({ ride_id: rideId, route, note }).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function listProposals(rideId) {
+  const { data, error } = await sb.from('route_proposals')
+    .select('id, ride_id, author, note, route, status, created_at, decided_at, profile:profiles!route_proposals_author_fkey(display_name,avatar)')
+    .eq('ride_id', rideId).order('created_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  return data;
+}
+export async function pendingProposals(rideIds) {
+  if (!rideIds.length) return [];
+  const { data, error } = await sb.from('route_proposals')
+    .select('id, ride_id, author, note, created_at, profile:profiles!route_proposals_author_fkey(display_name,avatar)')
+    .in('ride_id', rideIds).eq('status', 'pending').order('created_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  return data;
+}
+export async function acceptProposal(id) {
+  const { data, error } = await sb.rpc('accept_proposal', { pid: id });
+  if (error) throw error;
+  return data;
+}
+export async function rejectProposal(id, reason) {
+  const { error } = await sb.rpc('reject_proposal', { pid: id, reason: reason || null });
+  if (error) throw error;
+}
+export async function withdrawProposal(id) {
+  const { error } = await sb.from('route_proposals').delete().eq('id', id);
+  if (error) throw error;
+}
+
 // ---------- Dzwonek ----------
 export async function myRidesFull(uid) {
   const { data: mine, error } = await sb.from('ride_participants').select('ride_id').eq('user_id', uid);

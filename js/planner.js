@@ -303,7 +303,8 @@ function openSheet(html) {
 // Zamknięcie trasy i start nowego planowania
 export function resetPlan(keepStart = true) {
   poiToken++;
-  P.results = []; P.sel = 0; P.pois = []; P.addedPois = []; P.saved = null; P.poiPlan = null;
+  P.results = []; P.sel = 0; P.pois = []; P.addedPois = []; P.saved = null; P.poiPlan = null; P.editRide = null;
+  $('#planner').classList.remove('editing');
   P.routeLayer.clearLayers(); P.poiLayer.clearLayers();
   const start = keepStart ? P.points[0] : (settings.get('loc.useMe') ? ME() : null);
   P.points = [start, null];
@@ -401,7 +402,12 @@ function renderSheet() {
     </button>`).join('')}</div>` : `<h3 style="margin-bottom:8px">${esc(r.label)}</h3>`;
 
   const pct = (x) => `${Math.round(x * 100)}%`;
-  const html = `<div class="sheet-top"><span class="muted small">${r.kind === 'loop' ? '🔄 Przejażdżka' : '🏁 Trasa do celu'}</span>
+  const ed = P.editRide;
+  const diffKm = ed ? (r.distance - ed.baseDistance) / 1000 : 0;
+  const editBanner = ed ? `<div class="edit-banner">✏️ <b>Edytujesz trasę przejazdu „${esc(ed.title)}”</b>
+      <span>Dodaj przystanki w panelu u góry (albo kliknij mapę) i naciśnij „Wyznacz trasę”, albo dodaj ciekawe miejsca poniżej.
+      ${Math.abs(diffKm) >= 0.5 ? `<br>Względem obecnej trasy: <b>${diffKm > 0 ? '+' : ''}${Math.round(diffKm)} km</b>` : '<br>Na razie bez zmian względem obecnej trasy.'}</span></div>` : '';
+  const html = `${editBanner}<div class="sheet-top"><span class="muted small">${r.kind === 'loop' ? '🔄 Przejażdżka' : '🏁 Trasa do celu'}</span>
       <span class="row"><button class="btn sm" id="new-route">＋ Nowa trasa</button><button class="icon-btn" id="close-route" aria-label="Zamknij trasę">✕</button></span></div>
     ${variants}
     <div class="stats">
@@ -415,8 +421,10 @@ function renderSheet() {
       <a class="btn" target="_blank" rel="noopener" id="ex-google">🧭 Google Maps</a>
       <a class="btn" target="_blank" rel="noopener" id="ex-mapy">🗺️ Mapy.com</a>
       <button class="btn" id="ex-gpx">📥 Plik GPX</button>
-      <button class="btn" id="save-route">${P.saved ? '✓ Zapisana' : '⭐ Zapisz'}</button>
-      <button class="btn primary wide" id="make-ride">🏍️ Utwórz wspólny przejazd</button>
+      ${P.editRide ? `<button class="btn" id="edit-cancel">Anuluj edycję</button>
+      <button class="btn primary wide" id="edit-submit">${P.editRide.organizer ? '✅ Zapisz nową trasę przejazdu' : '📝 Zaproponuj tę zmianę twórcy'}</button>`
+    : `<button class="btn" id="save-route">${P.saved ? '✓ Zapisana' : '⭐ Zapisz'}</button>
+      <button class="btn primary wide" id="make-ride">🏍️ Utwórz wspólny przejazd</button>`}
     </div>
     <p class="small muted" style="margin-top:-4px">Do Google Maps przekazuję do 9, a do Mapy.com do 15 punktów pośrednich, żeby nawigacja poprowadziła tą samą krętą drogą. Plik GPX ma całą trasę.</p>
     <div class="section-title"><span>✨ Ciekawe po drodze</span>${r.kind === 'ab' ? `<button class="link" id="poi-plan">${poiPlan().mode === 'none' ? 'ustaw' : `do +${poiPlan().km} km`} ✎</button>` : ''}</div>
@@ -435,8 +443,10 @@ function renderSheet() {
     const name = routeName();
     shareOrDownloadGpx(name, toGpx(name, r, r.stops.slice(1, r.kind === 'ab' ? -1 : undefined), P.addedPois));
   });
-  $('#save-route').addEventListener('click', () => saveCurrent(true));
-  $('#make-ride').addEventListener('click', makeRide);
+  $('#save-route')?.addEventListener('click', () => saveCurrent(true));
+  $('#make-ride')?.addEventListener('click', makeRide);
+  $('#edit-submit')?.addEventListener('click', submitEdit);
+  $('#edit-cancel')?.addEventListener('click', cancelEdit);
   $('#poi-plan')?.addEventListener('click', () => askPoiPlan(true));
   $$('#poi-filter button').forEach((b) => b.addEventListener('click', () => {
     P.poiFilter = b.dataset.f;
@@ -842,4 +852,67 @@ export function showSavedRoute(rec) {
   drawResults(true);
   renderSheet();
   loadPois();
+}
+
+// ---------------- Edycja trasy wspólnego przejazdu ----------------
+export function editRideRoute(ride, isOrganizer) {
+  const rec = ride.route;
+  if (!rec) return toast('Ten przejazd nie ma trasy do edycji', true);
+  resetPlan(true);
+  const stops = (rec.points?.stops || []).filter((x) => x && x.lat != null);
+  const g = rec.geometry;
+  const mode = rec.kind === 'loop' ? 'loop' : 'ab';
+  $$('#plan-mode button').forEach((x) => x.classList.toggle('on', x.dataset.mode === mode));
+  P.mode = mode;
+  $('#ab-fields').hidden = mode !== 'ab';
+  $('#loop-fields').hidden = mode !== 'loop';
+  const fromG = (c, name) => ({ name, lon: c[0], lat: c[1] });
+  if (mode === 'ab') {
+    P.points = stops.length >= 2 ? stops.map((x) => ({ ...x })) : [fromG(g[0], 'Start'), fromG(g[g.length - 1], 'Cel')];
+    renderPoints();
+  } else {
+    P.loopStart = stops[0] ? { ...stops[0] } : fromG(g[0], 'Start');
+    renderLoopStart();
+  }
+  showSavedRoute(rec);
+  P.saved = null;
+  P.editRide = { id: ride.id, title: ride.title, organizer: isOrganizer, baseDistance: rec.distance_m };
+  P.poiPlan = { mode: 'suggest', km: +settings.get('plan.poiDetour') || 15, cats: settings.get('plan.poiCats') || SIGHT_CATS };
+  $('#planner').classList.add('editing');
+  $('#planner').classList.remove('collapsed');
+  renderSheet();
+  toast(isOrganizer ? '✏️ Edytujesz trasę – zmiany zapiszesz od razu' : '✏️ Zmień trasę i wyślij propozycję twórcy', false, 3500);
+}
+
+async function submitEdit() {
+  const e = P.editRide;
+  const r = P.results[P.sel];
+  const diff = (r.distance - e.baseDistance) / 1000;
+  const res = await modal(`<h3>${e.organizer ? '✅ Zapisać nową trasę?' : '📝 Propozycja zmiany trasy'}</h3>
+    <p class="muted small" style="margin:-6px 0 10px">Nowa trasa: <b>${fmtKm(r.distance)}</b>, ${fmtTime(r.duration)} (${diff >= 0 ? '+' : ''}${Math.round(diff)} km względem obecnej).
+    ${e.organizer ? 'Uczestnicy zobaczą informację w czacie.' : 'Twórca przejazdu zobaczy ją i zaakceptuje albo odrzuci.'}</p>
+    <label>${e.organizer ? 'Co zmieniasz? (opcjonalnie)' : 'Co zmieniasz i dlaczego?'}<textarea id="ed-note" maxlength="500" placeholder="np. Dorzuciłem Przełęcz Snozka i kawę w Krościenku"></textarea></label>
+    <div class="modal-actions"><button class="btn" data-result="">Wróć</button><button class="btn primary" data-result="ok">${e.organizer ? 'Zapisz trasę' : 'Wyślij propozycję'}</button></div>`,
+  { onOpen: (b) => $('#ed-note', b).focus() });
+  if (res !== 'ok') return;
+  const note = $('#ed-note').value.trim();
+  try {
+    const prop = await api.proposeRoute(e.id, serialize(e.title), note || null);
+    if (e.organizer) {
+      await api.acceptProposal(prop.id);
+      toast('✅ Trasa przejazdu zaktualizowana');
+    } else {
+      await api.sendMessage(e.id, P.ctx.user.id, `📝 Proponuję zmianę trasy (${diff >= 0 ? '+' : ''}${Math.round(diff)} km)${note ? ': ' + note : ''}. Szczegóły w zakładce Info → Propozycje zmian.`);
+      toast('📝 Propozycja wysłana do twórcy przejazdu');
+    }
+    const id = e.id;
+    resetPlan(true);
+    P.ctx.openRide(id, e.organizer ? 'info' : 'chat');
+  } catch (err) { toast(errMsg(err), true); }
+}
+
+function cancelEdit() {
+  const id = P.editRide?.id;
+  resetPlan(true);
+  if (id) P.ctx.openRide(id, 'info');
 }

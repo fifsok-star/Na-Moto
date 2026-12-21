@@ -67,11 +67,12 @@ export async function refresh() {
     F.rides = rides;
     const myIds = mine.map((r) => r.id);
     const orgIds = mine.filter((r) => r.organizer === uid).map((r) => r.id);
-    const [msgs, joins, pending, invites] = await Promise.all([
+    const [msgs, joins, pending, invites, props] = await Promise.all([
       api.recentMessages(myIds),
       api.recentJoins(orgIds),
       F.ctx.profile.is_admin ? api.listUsers().then((u) => u.filter((x) => x.status === 'pending')) : [],
       api.myInvites(uid).catch(() => []),
+      api.pendingProposals(orgIds).catch(() => []),
     ]);
     const title = Object.fromEntries([...rides, ...mine].map((r) => [r.id, r.title]));
     const items = [];
@@ -95,6 +96,11 @@ export async function refresh() {
       t: i.created_at, icon: '📨', who: i.inviter?.display_name, id: i.invited_by, av: i.inviter?.avatar,
       text: `<b>${esc(i.inviter?.display_name || 'Ktoś')}</b> zaprasza Cię na <b>${esc(i.ride.title)}</b>`,
       sub: `${fmtDate(i.ride.depart_at)} · ${esc(i.ride.meet_name)}`, go: { ride: i.ride_id },
+    }));
+    props.filter((p) => p.author !== uid).forEach((p) => items.push({
+      t: p.created_at, icon: '📝', who: p.profile?.display_name, id: p.author, av: p.profile?.avatar,
+      text: `<b>${esc(p.profile?.display_name || 'Ktoś')}</b> proponuje zmianę trasy w „${esc(title[p.ride_id] || 'przejazd')}”`,
+      sub: p.note ? esc(p.note.slice(0, 90)) : 'Zobacz i zaakceptuj albo odrzuć', go: { ride: p.ride_id },
     }));
     pending.forEach((p) => items.push({
       t: p.created_at, icon: '🛡️', who: p.display_name, id: p.id, av: p.avatar,
