@@ -307,3 +307,5 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 #pending-avatar:empty { display: none; }
 .msg-row { display: flex; gap: 8px; align-items: flex-end; }
 .msg-row.mine { justify-content: flex-end; }
+
+.tiles-dark { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6); }

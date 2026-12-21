@@ -3,20 +3,15 @@
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from './config.js';
 
 export const LAYERS = {
-  voyager: {
-    name: 'Drogowa', desc: 'Czytelne drogi (CARTO Voyager)',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    opts: { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' },
-  },
-  dark: {
-    name: 'Ciemna', desc: 'Na noc (CARTO Dark)',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    opts: { subdomains: 'abcd', maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' },
-  },
   osm: {
-    name: 'OpenStreetMap', desc: 'Klasyczna, dużo szczegółów',
+    name: 'Drogowa', desc: 'OpenStreetMap – czytelne drogi i miejscowości',
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     opts: { maxZoom: 19, attribution: '© OpenStreetMap' },
+  },
+  dark: {
+    name: 'Ciemna', desc: 'OpenStreetMap w trybie nocnym',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    opts: { maxZoom: 19, attribution: '© OpenStreetMap', className: 'tiles-dark' },
   },
   topo: {
     name: 'Teren', desc: 'Poziomice i góry (OpenTopoMap)',
@@ -27,8 +22,8 @@ export const LAYERS = {
 
 export function createMap(el, { interactive = true } = {}) {
   const map = L.map(el, { zoomControl: false, attributionControl: true, tap: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-  let key = localStorageGet('layer') || 'voyager';
-  if (!LAYERS[key]) key = 'voyager';
+  let key = localStorageGet('layer') || 'osm';
+  if (!LAYERS[key]) key = 'osm';
   let tl = L.tileLayer(LAYERS[key].url, LAYERS[key].opts).addTo(map);
   map.setLayer = (k) => {
     if (!LAYERS[k]) return;

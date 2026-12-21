@@ -72,7 +72,7 @@ Od teraz zakładka **🛡️ Admin** pokazuje nowe rejestracje, a Ty je **zatwie
 
 - **OpenRouteService**: ok. 2000 tras dziennie. Jedno planowanie „kręte” zużywa 3–6 zapytań, więc dla kilku osób to aż nadto.
 - **Supabase Free**: 500 MB bazy i 50 000 aktywnych użytkowników miesięcznie. Projekt nieużywany przez tydzień jest wstrzymywany; wznawiasz go jednym kliknięciem w panelu.
-- **Mapy i ciekawe miejsca**: OpenStreetMap, CARTO, Overpass i Photon są darmowe, bez kluczy, z zasadą rozsądnego użycia.
+- **Mapy i ciekawe miejsca**: OpenStreetMap, OpenTopoMap, Overpass i Photon są darmowe, bez kluczy, z zasadą rozsądnego użycia.
 
 ## Jak działa „krętość”
 
