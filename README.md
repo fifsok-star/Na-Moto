@@ -41,13 +41,13 @@ Klucz `anon` sam nic nie daje: baza wpuszcza tylko zalogowanych i **zatwierdzony
 2. W Supabase: **Edge Functions → Secrets** dodaj sekret `ORS_API_KEY` = Twój klucz.
 
 ### 3. Funkcja pośrednicząca `route`
-W Supabase: **Edge Functions → Deploy a new function → Via Editor**, nazwij ją `route`, wklej zawartość `supabase/functions/route/index.ts` i kliknij **Deploy**.
+W Supabase: **Edge Functions → Deploy a new function → Via Editor**, nazwij ją `route`, wklej zawartość `supabase/functions/route/index.ts` i kliknij **Deploy**. Potem w ustawieniach funkcji wyłącz **Verify JWT with legacy secret**. Funkcja sama sprawdza, czy użytkownik jest zalogowany i zatwierdzony.
 
 Albo z terminala:
 ```bash
 npx supabase login
 npx supabase link --project-ref TWOJ_REF
-npx supabase functions deploy route
+npx supabase functions deploy route --no-verify-jwt
 ```
 
 ### 4. GitHub Pages (hosting aplikacji)

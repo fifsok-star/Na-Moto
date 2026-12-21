@@ -4,7 +4,8 @@
 //
 // Wdrożenie:
 //   supabase secrets set ORS_API_KEY=twój_klucz
-//   supabase functions deploy route
+//   supabase functions deploy route --no-verify-jwt
+// (weryfikację użytkownika robi sama funkcja, więc opcję „Verify JWT” można wyłączyć)
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -23,14 +24,16 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json(405, { error: "Tylko POST" });
 
-  const auth = req.headers.get("Authorization") ?? "";
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return json(401, { error: "Zaloguj się" });
+  // Klucz serwisowy jest dostępny tylko wewnątrz funkcji (Supabase podaje go automatycznie)
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!,
-    { global: { headers: { Authorization: auth } } },
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY")!,
+    { auth: { persistSession: false } },
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser(token);
   if (!user) return json(401, { error: "Zaloguj się" });
 
   const { data: profile } = await supabase.from("profiles").select("status").eq("id", user.id).single();
