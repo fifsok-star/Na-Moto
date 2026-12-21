@@ -4,7 +4,7 @@ import { initAuthUi, passwordProblems } from './authui.js';
 import { PRESETS, avatarHtml, photoToAvatar } from './avatars.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute, editRideRoute } from './planner.js';
-import { initRides, loadRides, openRide, openInviteById, closeRide } from './rides.js';
+import { initRides, loadRides, openRide, openInviteById, closeRide, askConfirm } from './rides.js';
 import { initSettings, refreshPush, refreshLocation } from './settings.js';
 import { initFeed, refresh as refreshFeed } from './feed.js';
 import { showInstallGuide, isStandalone } from './install.js';
@@ -176,7 +176,7 @@ function startApp() {
   $('#app').hidden = false;
   if (S.started) return;
   S.started = true;
-  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v),
+  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), askConfirm: (id) => askConfirm(id),
     editRoute: (ride, isOrg) => { go('plan'); editRideRoute(ride, isOrg); } };
   initSettings(ctx);
   initPlanner(ctx);
@@ -226,7 +226,7 @@ function handleHash() {
   const m = h.match(/ride=([0-9a-f-]{36})/);
   if (m) {
     go('rides');
-    openRide(m[1], /tab=chat/.test(h) ? 'chat' : 'info');
+    openRide(m[1], /tab=chat/.test(h) ? 'chat' : 'info').then(() => { if (/confirm=1/.test(h)) askConfirm(m[1]); });
     history.replaceState(null, '', location.pathname);
   } else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
 }

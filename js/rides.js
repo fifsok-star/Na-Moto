@@ -133,6 +133,7 @@ function renderRide() {
       ${member ? '<button class="btn primary" id="ride-invite">📨 Zaproś znajomych</button>' : ''}
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
+    ${confirmPanel(r, member, organizer)}
     ${intercomCard(r, member, organizer)}
     ${route && member ? `<button class="btn block edit-route-btn" id="ride-edit-route">${organizer ? '✏️ Edytuj trasę przejazdu' : '✏️ Zaproponuj zmianę trasy'}</button>` : ''}
     <div id="proposals"></div>
@@ -140,7 +141,7 @@ function renderRide() {
       <div class="stat"><b>${fmtKm(route.distance_m)}</b><span>dystans</span></div>
       <div class="stat"><b>${fmtTime(route.duration_s)}</b><span>czas jazdy</span></div>
       <div class="stat"><b>${route.winkle ? String(route.winkle).replace('.', ',') : '–'}/5</b><span>krętość</span></div>
-      <div class="stat"><b>${n}${r.max_riders ? '/' + r.max_riders : ''}</b><span>jedzie</span></div>
+      <div class="stat"><b>${n}${r.max_riders ? '/' + r.max_riders : ''}</b><span>jedzie${confirmedCount(r) ? ` · ✅ ${confirmedCount(r)}` : ''}</span></div>
     </div>
     <div class="actions">
       <button class="btn nav-btn wide" id="nav-ride">🧭 Nawiguj trasą w aplikacji</button>
@@ -149,10 +150,10 @@ function renderRide() {
       <button class="btn wide" id="ride-gpx">📥 Plik GPX</button>
     </div>` : ''}
     <div class="section-title">👥 Uczestnicy</div>
-    <div class="people">${r.ride_participants.map((p) => `<span class="person">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${esc(p.profile?.display_name || '?')}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
+    <div class="people">${r.ride_participants.map((p) => `<span class="person ${p.confirmed_at ? 'conf' : ''}">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${p.confirmed_at ? '✅ ' : soon(r) ? '⏳ ' : ''}${esc(p.profile?.display_name || '?')}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
     <div class="stack" style="margin-top:16px">
       ${member
-        ? (organizer ? '' : '<button class="btn" id="ride-leave">Rezygnuję z przejazdu</button>')
+        ? (organizer ? '<button class="btn" id="ride-remind">📣 Przypomnij uczestnikom</button>' : '<button class="btn danger-outline" id="ride-leave">🚫 Wypisz mnie z przejazdu</button>')
         : `<button class="btn primary" id="ride-join" ${full ? 'disabled' : ''}>${full ? 'Brak wolnych miejsc' : '🏍️ Dołączam!'}</button>`}
       ${organizer || R.ctx.profile.is_admin ? '<button class="btn ghost danger" id="ride-delete">Usuń przejazd</button>' : ''}
     </div>`;
@@ -210,9 +211,15 @@ function renderRide() {
     try { await api.joinRide(r.id, uid); toast('Jedziesz! Chat jest już dostępny.'); R.ride = await api.getRide(r.id); renderRide(); setTab('chat'); }
     catch (e) { toast(errMsg(e), true); }
   });
-  $('#ride-leave')?.addEventListener('click', async () => {
-    if (!(await confirmBox('Rezygnujesz?', 'Stracisz dostęp do chatu tego przejazdu.', 'Rezygnuję', true))) return;
-    try { await api.leaveRide(r.id, uid); R.ride = await api.getRide(r.id); renderRide(); toast('Wypisano z przejazdu'); }
+  $('#ride-leave')?.addEventListener('click', () => leave(r));
+  $('#ride-leave-2')?.addEventListener('click', () => leave(r));
+  $('#ride-confirm')?.addEventListener('click', () => confirm(r, true));
+  $('#ride-unconfirm')?.addEventListener('click', () => confirm(r, false));
+  $('#ride-remind')?.addEventListener('click', async () => {
+    const when = fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const notYet = r.ride_participants.filter((p) => !p.confirmed_at && p.user_id !== uid).map((p) => p.profile?.display_name).filter(Boolean);
+    const body = `⏰ Przypominam: „${r.title}” – ${when}, zbiórka: ${r.meet_name}.${notYet.length ? ` Czekam na potwierdzenie od: ${notYet.join(', ')}.` : ''} Potwierdźcie w aplikacji (Info → „Potwierdzam, jadę”) albo wypiszcie się, jeśli nie dacie rady 🙏`;
+    try { await api.sendMessage(r.id, uid, body); toast('📣 Przypomnienie wysłane na czat'); setTab('chat'); }
     catch (e) { toast(errMsg(e), true); }
   });
   $('#ride-delete')?.addEventListener('click', async () => {
@@ -448,4 +455,60 @@ function previewProposal(p) {
   R.map.fitBounds(line.getBounds().extend(R.map.getBounds()), { padding: [16, 16], animate: false });
   $('#ride-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
   toast('Fioletowa przerywana linia = proponowana trasa, pomarańczowa = obecna', false, 4500);
+}
+
+// ---------------- Potwierdzanie udziału ----------------
+const soon = (r) => { const h = (new Date(r.depart_at) - Date.now()) / 3600e3; return h < 48 && h > -6; };
+const confirmedCount = (r) => r.ride_participants.filter((p) => p.confirmed_at).length;
+
+function confirmPanel(r, member, organizer) {
+  if (!member || organizer) return '';
+  const me = r.ride_participants.find((p) => p.user_id === R.ctx.user.id);
+  if (new Date(r.depart_at) < Date.now() - 6 * 3600e3) return '';
+  if (me?.confirmed_at) {
+    return `<div class="confirm-panel ok"><span>✅ Potwierdziłeś, że jedziesz</span><button class="btn sm ghost" id="ride-unconfirm">Cofnij</button></div>`;
+  }
+  return `<div class="confirm-panel ${soon(r) ? 'urgent' : ''}">
+    <b>${soon(r) ? '⏰ Przejazd już niedługo – jedziesz?' : 'Potwierdź, że jedziesz'}</b>
+    <div class="row"><button class="btn primary" id="ride-confirm">✅ Potwierdzam, jadę</button><button class="btn danger-outline" id="ride-leave-2">🚫 Nie dam rady</button></div>
+  </div>`;
+}
+
+async function confirm(r, yes) {
+  try {
+    await api.confirmRide(r.id, R.ctx.user.id, yes);
+    if (yes) await api.sendMessage(r.id, R.ctx.user.id, '✅ Potwierdzam – jadę!').catch(() => {});
+    toast(yes ? '✅ Potwierdzone – do zobaczenia na zbiórce!' : 'Cofnięto potwierdzenie');
+    if (R.ride?.id === r.id) { R.ride = await api.getRide(r.id); renderRide(); }
+  } catch (e) { toast(errMsg(e), true); }
+}
+
+async function leave(r) {
+  if (!(await confirmBox('Wypisać Cię z przejazdu?', 'Grupa dostanie informację na czacie, a Ty stracisz dostęp do czatu tego przejazdu. Możesz dołączyć ponownie, jeśli będą miejsca.', 'Wypisz mnie', true))) return;
+  try {
+    await api.sendMessage(r.id, R.ctx.user.id, '🚫 Rezygnuję z przejazdu – tym razem nie dam rady.').catch(() => {});
+    await api.leaveRide(r.id, R.ctx.user.id);
+    toast('Wypisano z przejazdu');
+    if (R.ride?.id === r.id) { R.ride = await api.getRide(r.id); renderRide(); }
+  } catch (e) { toast(errMsg(e), true); }
+}
+
+// Okno „Czy na pewno jedziesz?” (z przypomnienia lub dzwonka)
+export async function askConfirm(rideId) {
+  let r;
+  try { r = R.ride?.id === rideId ? R.ride : await api.getRide(rideId); } catch { return; }
+  const me = r.ride_participants.find((p) => p.user_id === R.ctx.user.id);
+  if (!me || me.confirmed_at || r.organizer === R.ctx.user.id) return;
+  const when = fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const res = await modal(`<div class="ask-confirm"><div class="ac-ic">⏰</div>
+    <h3>${esc(r.title)}</h3>
+    <p class="muted">${esc(when)}<br>📍 Zbiórka: <b>${esc(r.meet_name)}</b></p>
+    <p><b>Czy na pewno jedziesz?</b></p></div>
+    <div class="stack">
+      <button class="btn primary" data-result="yes">✅ Tak, jadę!</button>
+      <button class="btn danger-outline" data-result="no">🚫 Nie dam rady – wypisz mnie</button>
+      <button class="btn ghost" data-result="">Odpowiem później</button>
+    </div>`);
+  if (res === 'yes') await confirm(r, true);
+  else if (res === 'no') await leave(r);
 }

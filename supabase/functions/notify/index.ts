@@ -47,6 +47,12 @@ async function build(table: string, id: string) {
     if (!r) return null;
     return { kind: "invites", to: [user], title: `📨 Zaproszenie: ${r.title}`, body: `${await name(i.invited_by)} zaprasza Cię na przejazd · ${r.meet_name}`, url: `#ride=${ride}`, tag: `ride-${ride}` };
   }
+  if (table === "reminder") {
+    const { data: r } = await sb.from("rides").select("id, title, depart_at, meet_name").eq("id", id).single();
+    if (!r) return null;
+    const when = new Date(r.depart_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", hour: "2-digit", minute: "2-digit" });
+    return { kind: "reminders", to: await members(id), title: `⏰ ${r.title} – ${when}`, body: `Zbiórka: ${r.meet_name}. Potwierdź w aplikacji, czy na pewno jedziesz 👉`, url: `#ride=${id}&confirm=1`, tag: `ride-${id}` };
+  }
   if (table === "profiles") {
     const to = ((await sb.from("profiles").select("id").eq("is_admin", true).eq("status", "approved")).data ?? []).map((p) => p.id);
     return { kind: "admin", to, title: "🛡️ Nowe konto do zatwierdzenia", body: `${await name(id)} czeka na akceptację`, url: "#admin", tag: "admin" };

@@ -102,6 +102,12 @@ export async function refresh() {
       text: `<b>${esc(p.profile?.display_name || 'Ktoś')}</b> proponuje zmianę trasy w „${esc(title[p.ride_id] || 'przejazd')}”`,
       sub: p.note ? esc(p.note.slice(0, 90)) : 'Zobacz i zaakceptuj albo odrzuć', go: { ride: p.ride_id },
     }));
+    const now = Date.now();
+    mine.filter((r) => r.organizer !== uid && r.confirmed_at === null && new Date(r.depart_at) > now && new Date(r.depart_at) - now < 30 * 3600e3)
+      .forEach((r) => items.push({
+        t: new Date(new Date(r.depart_at) - 24 * 3600e3).toISOString(), icon: '⏰', who: '⏰', id: r.id, av: null,
+        text: `<b>${esc(r.title)}</b> – potwierdź, czy jedziesz`, sub: `${fmtDate(r.depart_at)} · ${esc(r.meet_name || '')}`, go: { ride: r.id, confirm: true },
+      }));
     pending.forEach((p) => items.push({
       t: p.created_at, icon: '🛡️', who: p.display_name, id: p.id, av: p.avatar,
       text: `<b>${esc(p.display_name)}</b> czeka na zatwierdzenie konta`, sub: p.bike ? esc(p.bike) : '', go: { admin: true },
@@ -118,6 +124,12 @@ export async function refresh() {
     renderBadge();
     if (F.open) renderPanel();
     checkNewRide(rides);
+    // raz na sesję zapytaj o potwierdzenie przejazdów w ciągu 24 h
+    const due = mine.find((r) => r.organizer !== uid && r.confirmed_at === null && new Date(r.depart_at) > Date.now() && new Date(r.depart_at) - Date.now() < 24 * 3600e3);
+    if (due && !sessionStorage.getItem('nm_asked_' + due.id) && !$('#ride-intro') && $('#modal').hidden) {
+      sessionStorage.setItem('nm_asked_' + due.id, '1');
+      F.ctx.askConfirm(due.id);
+    }
   } catch (e) {
     if (F.open) $('#feed-body').innerHTML = `<div class="notice">${esc(errMsg(e))}</div>`;
   } finally { F.refreshing = false; }
@@ -203,7 +215,7 @@ function renderPanel() {
 function go(target) {
   toggle(false);
   if (target.admin) F.ctx.goView('admin');
-  else if (target.ride) F.ctx.openRide(target.ride, target.tab || 'info');
+  else if (target.ride) { F.ctx.openRide(target.ride, target.tab || 'info'); if (target.confirm) setTimeout(() => F.ctx.askConfirm(target.ride), 600); }
 }
 
 async function join(rideId) {

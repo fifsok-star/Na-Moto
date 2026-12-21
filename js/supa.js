@@ -106,13 +106,17 @@ export async function listRides() {
 }
 export async function getRide(id) {
   const { data, error } = await sb.from('rides')
-    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, profile:profiles(display_name,bike,avatar,intercom,intercom_model))')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, confirmed_at, profile:profiles(display_name,bike,avatar,intercom,intercom_model))')
     .eq('id', id).single();
   if (error) throw error;
   return data;
 }
 export async function joinRide(rideId, uid) {
   const { error } = await sb.from('ride_participants').insert({ ride_id: rideId, user_id: uid });
+  if (error) throw error;
+}
+export async function confirmRide(rideId, uid, yes = true) {
+  const { error } = await sb.from('ride_participants').update({ confirmed_at: yes ? new Date().toISOString() : null }).eq('ride_id', rideId).eq('user_id', uid);
   if (error) throw error;
 }
 export async function leaveRide(rideId, uid) {
@@ -194,13 +198,14 @@ export async function withdrawProposal(id) {
 
 // ---------- Dzwonek ----------
 export async function myRidesFull(uid) {
-  const { data: mine, error } = await sb.from('ride_participants').select('ride_id').eq('user_id', uid);
-  if (error) throw error;
+  let { data: mine, error } = await sb.from('ride_participants').select('ride_id, confirmed_at').eq('user_id', uid);
+  if (error) { ({ data: mine, error } = await sb.from('ride_participants').select('ride_id').eq('user_id', uid)); if (error) throw error; }
   const ids = mine.map((r) => r.ride_id);
   if (!ids.length) return [];
-  const { data, error: e2 } = await sb.from('rides').select('id, title, depart_at, organizer, created_at').in('id', ids);
+  const { data, error: e2 } = await sb.from('rides').select('id, title, depart_at, organizer, created_at, meet_name').in('id', ids);
   if (e2) throw e2;
-  return data;
+  const conf = Object.fromEntries(mine.map((m) => [m.ride_id, m.confirmed_at === undefined ? undefined : (m.confirmed_at || null)]));
+  return data.map((r) => ({ ...r, confirmed_at: conf[r.id] }));
 }
 export async function recentMessages(rideIds) {
   if (!rideIds.length) return [];

@@ -561,3 +561,15 @@ label.vis-card.private:has(input:checked)::after { background: var(--priv); }
 .nav-me i::after { content: ''; position: absolute; left: 50%; top: -14px; margin-left: -6px; border: 6px solid transparent; border-bottom: 10px solid #2F7BFF;
   transform-origin: 6px 27px; transform: rotate(var(--hd, 0deg)); }
 @media (min-width: 900px) { .nav-top { max-width: 520px; } .nav-bottom { max-width: 620px; left: 50%; transform: translateX(-50%); right: auto; width: 620px; } }
+
+/* ---------- potwierdzanie udziału ---------- */
+.btn.danger-outline { background: transparent; border-color: #FF5C5C88; color: var(--bad); }
+.confirm-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.confirm-panel .row .btn { flex: 1; }
+.confirm-panel.urgent { border-color: var(--accent); background: #FF7A1A14; animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px #FF7A1A22; } }
+.confirm-panel.ok { flex-direction: row; justify-content: space-between; align-items: center; border-color: #4CD78766; background: #4CD78712; color: var(--ok); font-weight: 600; }
+.person.conf { border-color: #4CD78766; }
+.ask-confirm { text-align: center; margin-bottom: 14px; }
+.ask-confirm .ac-ic { font-size: 48px; animation: ring 1.6s ease-in-out 2; }
+.ask-confirm h3 { font-size: 26px; margin: 4px 0; }
