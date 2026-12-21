@@ -556,6 +556,7 @@ async function loadPois(force) {
     if (token !== poiToken) return;
     const cum = cumulative(r.coords);
     pois.forEach((p) => { p.km = cum[p.idx] / 1000; p.detour = estDetour(p); });
+    P.poiSource = pois.source;
     P.pois = plan ? pois.filter((p) => p.detour <= plan.km) : pois;
     P.servicesLoaded = false;
     renderPois();
@@ -661,7 +662,8 @@ function renderPois() {
     box.innerHTML = `<p class="small muted">${P.poiFilter === 'all' ? 'Brak oznaczonych atrakcji przy tej trasie. Sprawdź kategorie wyżej.' : 'Brak miejsc w tej kategorii.'}</p>`;
     return;
   }
-  box.innerHTML = list.map((p) => {
+  const note = P.poiSource === 'wiki' ? '<p class="small muted">ℹ️ Serwer OpenStreetMap jest chwilowo przeciążony – pokazuję miejsca z Wikipedii.</p>' : '';
+  box.innerHTML = note + list.map((p) => {
     const c = CATEGORIES[p.cat];
     const added = P.addedPois.some((a) => a.id === p.id);
     return `<div class="poi ${added ? 'added' : ''}" data-id="${esc(p.id)}">
