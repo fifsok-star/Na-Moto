@@ -112,6 +112,9 @@ export function meetScene(ride) {
   return `<div class="meet-scene">
     <div class="sc-sat">${satTiles(ride.meet_lat, ride.meet_lon)}</div>
     <div class="sc-shade"></div>
+    <div class="sc-target" title="Dokładne miejsce zbiórki"><span class="sc-ring"></span><span class="sc-ring r2"></span>
+      <svg class="sc-pinmark" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 C 20 50 4 30 4 18 A16 16 0 0 1 36 18 C 36 30 20 50 20 50 Z" fill="#FF7A1A" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg>
+      <span class="sc-tlabel">Zbiórka tutaj</span></div>
     <div class="sc-pin">📍 <b>${esc(ride.meet_name)}</b></div>
     <div class="sc-count" data-depart="${esc(ride.depart_at)}">${countdown(ride.depart_at)}</div>
     <div class="sc-host">${mascotSvg({ size: 72, mood: past ? 'happy' : waiting.length ? 'alert' : 'happy' })}<div class="bubble">${bubble}</div></div>

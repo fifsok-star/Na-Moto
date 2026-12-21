@@ -678,3 +678,15 @@ label.vis-card.private:has(input:checked)::after { background: var(--priv); }
 .sw.on { outline: 3px solid var(--accent); outline-offset: 2px; }
 .sw.custom { display: grid; place-items: center; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); font-size: 15px; overflow: hidden; }
 .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+/* dokładny punkt zbiórki na zdjęciu (środek kadru) */
+.sc-target { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 1; pointer-events: none; }
+.sc-ring { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #FF7A1A;
+  box-shadow: 0 0 12px #FF7A1A; animation: ping 2s ease-out infinite; }
+.sc-ring.r2 { animation-delay: 1s; }
+@keyframes ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+.sc-pinmark { position: absolute; left: -15px; top: -40px; width: 30px; height: 40px; filter: drop-shadow(0 3px 4px #000a); animation: drop-pin .6s .3s both cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes drop-pin { from { transform: translateY(-40px); opacity: 0; } }
+.sc-tlabel { position: absolute; left: 18px; top: -34px; white-space: nowrap; background: #FF7A1A; color: #160A00; font: 700 12px Inter, sans-serif;
+  padding: 3px 9px; border-radius: 999px; box-shadow: 0 3px 10px #0008; }
+@media (min-width: 900px) { .sc-pinmark { left: -20px; top: -54px; width: 40px; height: 54px; } .sc-tlabel { font-size: 14px; left: 24px; top: -46px; } .sc-ring { left: -24px; top: -24px; width: 48px; height: 48px; } }
