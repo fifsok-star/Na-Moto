@@ -2,7 +2,7 @@
 let sid = 0;
 
 export const HELMET_TYPES = {
-  full: 'Integralny', race: 'Sportowy', modular: 'Szczękowy', jet: 'Otwarty', cross: 'Cross', adv: 'Adventure', retro: 'Retro',
+  full: 'Integralny', race: 'Sportowy', modular: 'Szczękowy', flipback: 'Flip-back', jet: 'Otwarty', cross: 'Cross', adv: 'Adventure', retro: 'Retro',
 };
 export const PATTERNS = {
   none: 'Gładki', stripe: 'Pas', stripes: 'Dwa pasy', flames: 'Płomienie', star: 'Gwiazda', checker: 'Szachownica',
@@ -34,80 +34,96 @@ export function randomHelmet() {
   return { type: pick(Object.keys(HELMET_TYPES)), color: c, accent: a, pattern: pick(Object.keys(PATTERNS)), visor: pick(Object.keys(VISORS)) };
 }
 
-// Kształty skorup (kask zwrócony w prawo), viewBox 100×100
+// Kształty (kask zwrócony w prawo), viewBox 100×100
+const FULL = 'M22 74 C 13 60 13 36 29 24 C 41 14 63 11 77 19 C 88 25 93 37 93 50 L 93 62 C 93 70 89 76 82 79 C 66 85 40 85 22 74 Z';
+const OPEN = 'M22 74 C 13 60 13 36 29 24 C 41 14 63 11 77 19 C 88 25 92 36 92 46 L 84 48 C 70 44 56 46 46 52 L 44 66 L 40 78 C 32 78 26 77 22 74 Z';
+const CHIN = 'M46 52 C 56 46 72 46 92 48 L 93 62 C 93 70 89 76 82 79 C 68 84 52 84 42 80 L 44 66 Z';
 const SHELL = {
-  full: 'M18 66 C 12 36 32 14 56 14 C 78 14 90 32 88 56 L 86 76 C 70 85 40 85 24 79 Z',
-  race: 'M18 66 C 12 36 32 14 56 14 C 78 14 90 32 88 56 L 86 76 C 70 85 40 85 24 79 Z',
-  modular: 'M18 66 C 12 36 32 14 56 14 C 78 14 90 32 88 56 L 86 76 C 70 85 40 85 24 79 Z',
-  jet: 'M18 66 C 12 36 32 14 56 14 C 78 14 90 32 88 54 L 82 58 L 76 60 L 64 64 L 60 80 C 46 84 32 83 24 79 Z',
-  cross: 'M20 66 C 14 38 32 18 54 18 C 74 18 86 32 86 50 L 92 74 C 80 84 46 86 26 80 Z',
-  adv: 'M18 66 C 12 38 32 16 56 16 C 76 16 88 32 88 52 L 90 76 C 72 85 42 85 24 80 Z',
-  retro: 'M20 62 C 16 34 34 18 54 18 C 74 18 86 32 86 52 L 84 60 C 80 70 70 74 60 74 L 54 82 C 40 84 30 82 24 78 Z',
+  full: FULL, race: FULL, adv: FULL,
+  modular: OPEN, flipback: OPEN, jet: OPEN,
+  cross: 'M22 74 C 13 60 14 38 29 26 C 41 16 62 14 76 21 C 86 27 90 38 90 48 L 96 74 C 94 80 86 82 78 82 C 62 86 40 85 22 74 Z',
+  retro: 'M24 70 C 16 52 18 32 34 22 C 48 14 68 15 80 25 C 88 32 91 42 90 52 L 86 56 C 76 52 62 53 54 58 L 52 74 C 42 78 30 76 24 70 Z',
 };
+const PORT = 'M44 44 C 57 39 77 39 92 45 L 92 60 C 78 57 58 57 46 62 C 41 58 41 50 44 44 Z';
+const VISOR = 'M41 41.5 C 56 35.5 79 36 93 43.5 L 93.5 60.5 C 78 57 58 57 44.5 62.5 C 39 57 38.5 48 41 41.5 Z';
+const VISOR_SHORT = 'M42 41 C 57 35 79 36 92 43 L 92.5 54 C 78 50 58 51 45 55 C 40 51 40 46 42 41 Z';
+const FACE = 'M46 50 C 58 46 74 46 90 49 L 86 66 C 76 72 58 74 48 70 Z';
 
-function visorPath(t) {
-  return {
-    full: 'M40 44 C 58 38 80 40 87 50 L 86 62 C 72 58 54 58 40 62 Z',
-    race: 'M42 44 C 60 37 82 40 88 50 L 87 61 C 74 57 56 57 42 61 Z',
-    modular: 'M40 44 C 58 38 80 40 87 50 L 86 62 C 72 58 54 58 40 62 Z',
-    jet: 'M44 40 C 60 34 82 38 90 50 L 90 70 C 78 66 62 66 50 70 Z',
-    cross: null,
-    adv: 'M42 46 C 58 40 78 42 86 52 L 85 64 C 72 60 56 60 42 64 Z',
-    retro: null,
-  }[t];
-}
-
-function pattern(p, a, id) {
+function pattern(p, a) {
   switch (p) {
-    case 'stripe': return `<path d="M48 10 C 56 10 62 30 62 60 L 52 62 C 52 34 48 20 44 12 Z" fill="${a}"/>`;
-    case 'stripes': return `<path d="M42 11 C 50 14 54 34 54 62 L 48 63 C 48 36 44 20 38 13 Z M56 11 C 64 14 68 34 68 60 L 62 61 C 62 36 58 20 52 13 Z" fill="${a}"/>`;
-    case 'flames': return `<path d="M14 70 C 22 56 30 64 32 50 C 38 60 42 48 46 40 C 50 52 56 44 58 52 C 62 46 66 50 64 60 L 60 82 L 16 82 Z" fill="${a}"/>`;
-    case 'star': return `<path d="M36 30 l4 8.4 9.2 1.3-6.7 6.5 1.6 9.2-8.1-4.3-8.2 4.3 1.6-9.2-6.7-6.5 9.3-1.3Z" fill="${a}"/>`;
-    case 'checker': {
-      let r = '';
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 3; x++) if ((x + y) % 2 === 0) r += `<rect x="${44 + x * 6}" y="${10 + y * 6}" width="6" height="6" fill="${a}"/>`;
-      return r;
-    }
-    case 'bolt': return `<path d="M44 14 L 30 44 L 42 44 L 32 72 L 58 36 L 46 36 L 56 14 Z" fill="${a}"/>`;
-    case 'number': return `<circle cx="34" cy="44" r="12" fill="${a}"/><text x="34" y="49.5" font-size="15" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" stroke="#000" stroke-width=".6" paint-order="stroke">46</text>`;
-    case 'split': return `<path d="M0 0 H 100 V 47 C 70 40 40 44 0 58 Z" fill="${a}"/>`;
-    case 'dots': return [[30, 30], [40, 22], [26, 46], [38, 40], [50, 30], [32, 60], [46, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${a}"/>`).join('');
+    case 'stripe': return `<path d="M46 6 C 56 8 64 28 66 58 L 56 60 C 54 34 50 18 42 9 Z" fill="${a}"/>`;
+    case 'stripes': return `<path d="M38 8 C 47 11 52 30 54 60 L 48 61 C 46 36 42 20 34 11 Z M54 6 C 64 9 70 30 71 56 L 65 57 C 63 34 59 19 50 9 Z" fill="${a}"/>`;
+    case 'flames': return `<path d="M12 72 C 20 58 28 66 30 52 C 36 62 40 50 44 42 C 48 54 54 46 56 54 C 60 48 64 52 62 62 L 60 86 L 14 86 Z" fill="${a}"/>`;
+    case 'star': return `<path d="M33 28 l4.3 8.8 9.6 1.4-7 6.8 1.7 9.6-8.6-4.5-8.6 4.5 1.7-9.6-7-6.8 9.6-1.4Z" fill="${a}"/>`;
+    case 'checker': { let r = ''; for (let y = 0; y < 9; y++) for (let x = 0; x < 3; x++) if ((x + y) % 2 === 0) r += `<rect x="${42 + x * 6}" y="${8 + y * 6}" width="6" height="6" fill="${a}"/>`; return r; }
+    case 'bolt': return `<path d="M44 12 L 28 44 L 41 44 L 30 74 L 58 36 L 45 36 L 56 12 Z" fill="${a}"/>`;
+    case 'number': return `<circle cx="32" cy="46" r="12" fill="${a}"/><text x="32" y="51.5" font-size="15" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" stroke="#000" stroke-width=".6" paint-order="stroke">46</text>`;
+    case 'split': return `<path d="M0 0 H 100 V 40 C 70 34 40 40 0 56 Z" fill="${a}"/>`;
+    case 'dots': return [[28, 30], [40, 20], [24, 46], [36, 38], [52, 26], [30, 60], [44, 52], [20, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${a}"/>`).join('');
     default: return '';
   }
 }
 
+function chinBar(id, h, withVisor) {
+  return `<path d="${CHIN}" fill="${h.color}" stroke="#0A0B0E" stroke-width="2"/><path d="${CHIN}" fill="#000" opacity=".18"/><path d="${CHIN}" fill="url(#${id}g)"/>
+    <path d="M78 70 h8 M79 74 h7" stroke="#000" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+    ${withVisor ? `<path d="${VISOR}" fill="url(#${id}v)" opacity=".92"/>` : ''}`;
+}
+
 export function helmetSvg(h, { bg = true, cls = '' } = {}) {
   const id = 'hm' + (++sid);
-  const shell = SHELL[h.type];
+  const t = h.type;
+  const shell = SHELL[t];
   const [v1, v2] = VISOR_FILL[h.visor];
-  const vp = visorPath(h.type);
+  const open = ['modular', 'flipback', 'jet'].includes(t);
+  const face = open || t === 'retro' ? `<path d="${t === 'retro' ? 'M54 58 C 64 54 78 54 88 56 L 84 70 C 76 76 62 78 54 74 Z' : FACE}" fill="#14161B"/>
+      <path d="${t === 'retro' ? 'M58 60 C 66 58 78 58 86 60 L 83 70 C 76 74 64 75 58 72 Z' : 'M50 54 C 60 51 74 51 86 53 L 83 65 C 74 70 60 71 52 68 Z'}" fill="#E2B48E"/>
+      <path d="M62 60 h5 M74 60 h5" stroke="#3A2A1E" stroke-width="1.6" stroke-linecap="round"/>` : `<path d="${PORT}" fill="#0A0B0E"/>`;
+  let visor = '';
+  if (t === 'full' || t === 'race' || t === 'adv') visor = `<path d="${VISOR}" fill="url(#${id}v)"/><path d="${VISOR}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width="1.2"/>
+      <path d="M49 44.5 C 61 40.5 75 41 84 45" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  if (t === 'jet') visor = `<path d="${VISOR_SHORT}" fill="url(#${id}v)" opacity=".85"/><path d="${VISOR_SHORT}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.1"/>`;
+  const pivot = `<circle cx="41" cy="52" r="4.6" fill="#2A2E39"/><circle cx="41" cy="52" r="2.2" fill="#8E97A8"/>`;
+  const neck = `<path d="M22 74 C 36 82 54 84 70 82 L 68 88 C 52 90 34 88 24 82 Z" fill="#14161B"/>`;
   const extra = {
-    race: `<path d="M20 30 C 26 22 34 18 40 18 L 30 34 Z" fill="${h.accent}"/><path d="M14 40 L 26 30 L 30 36 L 18 44 Z" fill="${h.accent}"/><path d="M66 72 h12 M68 76 h10" stroke="#000" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>`,
-    modular: `<path d="M48 62 C 60 60 76 60 86 64" stroke="#000" stroke-opacity=".45" stroke-width="1.6" fill="none"/><circle cx="46" cy="66" r="3.4" fill="#3A3F4D" stroke="#9AA3B5" stroke-width="1"/>`,
-    jet: `<path d="M60 66 C 66 64 72 64 78 66 L 74 80 C 70 82 64 82 60 80 Z" fill="#E8C4A0"/><path d="M60 66 L 64 64" stroke="#1B1E26" stroke-width="2"/>`,
-    cross: `<path d="M36 22 C 52 10 80 12 98 26 L 94 32 C 78 24 56 24 40 30 Z" fill="${h.accent}"/>
-      <rect x="44" y="40" width="40" height="17" rx="7" fill="#1B1E26"/><rect x="47" y="42.5" width="34" height="12" rx="5.5" fill="url(#${id}v)"/>
-      <path d="M20 48 C 30 44 40 44 46 46" stroke="#1B1E26" stroke-width="5" fill="none"/>
-      <path d="M70 62 L 94 74 L 90 80 L 66 72 Z" fill="${h.accent}"/><path d="M72 66 h10 M74 70 h10" stroke="#000" stroke-opacity=".5" stroke-width="1.6"/>`,
-    adv: `<path d="M38 24 C 54 12 80 14 98 28 L 94 34 C 78 26 56 26 42 32 Z" fill="${h.accent}"/>`,
-    retro: `<path d="M22 46 C 34 42 48 42 56 44" stroke="#7A4A2A" stroke-width="4.5" fill="none"/>
-      <circle cx="64" cy="46" r="9" fill="#C9A23A"/><circle cx="64" cy="46" r="6.5" fill="url(#${id}v)"/>
-      <circle cx="80" cy="47" r="8" fill="#C9A23A"/><circle cx="80" cy="47" r="5.6" fill="url(#${id}v)"/>
-      <path d="M58 76 C 66 80 76 78 82 72" stroke="#7A4A2A" stroke-width="2.4" fill="none"/>`,
-  }[h.type] || '';
+    race: `<path d="M16 34 C 20 26 28 20 36 18 L 30 32 Z" fill="${h.accent}"/><path d="M12 46 L 24 36 L 28 42 L 16 50 Z" fill="${h.accent}"/>
+      <path d="M62 16 L 70 14 L 70 19 L 63 20 Z" fill="#1B1E26"/>`,
+    modular: `<g transform="translate(4 -2) rotate(-84 41 52)">${chinBar(id, h, true)}</g>`,
+    flipback: `<g transform="translate(6 4) rotate(172 46 50)">${chinBar(id, h, false)}</g>
+      <path d="${VISOR_SHORT}" fill="url(#${id}v)" opacity=".8"/>`,
+    cross: `<path d="M34 22 C 50 8 82 10 100 24 L 96 31 C 80 22 56 22 38 29 Z" fill="${h.accent}"/>
+      <path d="M44 41 h40 a7 7 0 0 1 7 7 v3 a7 7 0 0 1 -7 7 h-40 a6 6 0 0 1 -6 -6 v-5 a6 6 0 0 1 6 -6 Z" fill="#1B1E26"/>
+      <rect x="46" y="44" width="40" height="11" rx="5" fill="url(#${id}v)"/>
+      <path d="M16 46 C 28 42 38 43 44 46" stroke="#1B1E26" stroke-width="5" fill="none"/>
+      <path d="M68 62 L 96 74 L 92 81 L 64 72 Z" fill="${h.accent}"/><path d="M72 67 h12 M74 71 h11" stroke="#000" stroke-opacity=".5" stroke-width="1.8"/>`,
+    adv: `<path d="M38 26 C 54 12 82 13 100 27 L 96 33 C 80 25 58 25 42 31 Z" fill="${h.accent}"/>
+      <path d="M82 66 L 94 70 L 92 76 L 80 72 Z" fill="#14161B"/>`,
+    retro: `<path d="M18 44 C 32 40 46 40 56 43" stroke="#7A4A2A" stroke-width="5" fill="none"/>
+      <circle cx="64" cy="45" r="9.5" fill="#C9A23A"/><circle cx="64" cy="45" r="7" fill="url(#${id}v)"/>
+      <circle cx="81" cy="46" r="8.5" fill="#C9A23A"/><circle cx="81" cy="46" r="6" fill="url(#${id}v)"/>
+      <path d="M60 41 l3 -2 M77 42 l3 -2" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round"/>`,
+  }[t] || '';
+  const behind = t === 'flipback';
+  const flipbackBehind = behind ? extra : '';
+  const front = behind ? '' : extra;
   return `<svg class="${cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <clipPath id="${id}s"><path d="${shell}"/></clipPath>
       <linearGradient id="${id}v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${v2}"/><stop offset=".55" stop-color="${v1}"/><stop offset="1" stop-color="${v1}"/></linearGradient>
-      <radialGradient id="${id}g" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
+      <radialGradient id="${id}g" cx=".35" cy=".22" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
     </defs>
     ${bg ? '<rect width="100" height="100" rx="50" fill="#1C2029"/>' : ''}
-    <path d="${shell}" fill="${h.color}"/>
-    <g clip-path="url(#${id}s)">${pattern(h.pattern, h.accent, id)}</g>
+    ${flipbackBehind}
+    ${neck}
+    ${face}
+    <path d="${shell}" fill="${h.color}" ${open ? 'fill-rule="evenodd"' : ''}/>
+    <g clip-path="url(#${id}s)">${pattern(h.pattern, h.accent)}</g>
     <path d="${shell}" fill="url(#${id}g)"/>
-    ${vp ? `<path d="${vp}" fill="url(#${id}v)"/><path d="${vp}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/>
-      <path d="M48 46 C 60 42 74 43 82 48" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" fill="none" stroke-linecap="round"/>` : ''}
-    ${h.type !== 'jet' && h.type !== 'retro' && h.type !== 'cross' ? `<path d="M26 79 C 42 84 70 84 86 76 L 84 84 C 66 90 42 90 28 86 Z" fill="#111" opacity=".85"/>` : ''}
-    ${extra}
+    <path d="M30 28 C 40 20 56 17 68 20" stroke="#fff" stroke-opacity=".35" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${t === 'full' || t === 'race' || t === 'adv' || t === 'modular' || t === 'flipback' ? `<path d="M56 15 L 64 14 L 64 18 L 57 19 Z" fill="#1B1E26" opacity=".8"/>` : ''}
+    ${t === 'full' || t === 'race' || t === 'adv' ? `<path d="M80 68 h8 M81 72 h7" stroke="#000" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>` : ''}
+    ${visor}
+    ${t !== 'cross' && t !== 'retro' ? pivot : ''}
+    ${front}
   </svg>`;
 }
