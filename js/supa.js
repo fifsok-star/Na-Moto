@@ -42,16 +42,28 @@ export async function resetPassword(email) {
 
 // Wywołanie OpenRouteService przez Edge Function (klucz ukryty po stronie serwera)
 export async function orsDirections(body) {
-  const { data, error } = await sb.functions.invoke('route', { body: { profile: 'driving-car', body } });
-  if (error) {
-    let msg = error.message;
-    try {
-      const j = await error.context.json();
-      msg = j?.error?.message || j?.error || msg;
-    } catch { /* brak treści */ }
-    throw new Error(typeof msg === 'string' ? msg : 'Błąd wyznaczania trasy');
+  const { data: { session } } = await sb.auth.getSession();
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/route`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || SUPABASE_ANON_KEY}` },
+      body: JSON.stringify({ profile: 'driving-car', body }),
+    });
+  } catch { throw new Error('Brak połączenia z serwerem tras'); }
+  const txt = await res.text();
+  let j = null;
+  try { j = JSON.parse(txt); } catch { /* nie JSON */ }
+  if (!res.ok) {
+    const raw = j?.error?.message || (typeof j?.error === 'string' ? j.error : '') || j?.message || j?.msg || txt.slice(0, 160);
+    let hint = '';
+    if (res.status === 404) hint = ' – funkcja „route” nie jest wgrana w Supabase';
+    else if (/disallowed|api key|apikey|Authorization/i.test(raw) && res.status !== 401) hint = ' – sprawdź sekret ORS_API_KEY w Supabase';
+    else if (/Invalid JWT|JWT/i.test(raw)) hint = ' – wyłącz „Verify JWT” w ustawieniach funkcji route';
+    else if (/zatwierdzone/.test(raw)) hint = ' – uruchom w Supabase SQL z uprawnieniami dla service_role';
+    throw new Error(`${raw || 'Błąd serwera tras'} (${res.status})${hint}`);
   }
-  return typeof data === 'string' ? JSON.parse(data) : data;
+  return j;
 }
 
 // ---------- Trasy ----------
