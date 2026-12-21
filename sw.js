@@ -1,6 +1,6 @@
 // Service worker: aplikacja działa szybko i otwiera się bez sieci.
 // Zmień VERSION przy każdej aktualizacji, żeby telefony pobrały nowe pliki.
-const VERSION = 'na-moto-v10';
+const VERSION = 'na-moto-v11';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/ui.js', 'js/authui.js', 'js/avatars.js', 'js/push.js', 'js/settings.js', 'js/feed.js', 'js/install.js', 'js/supa.js', 'js/config.js', 'js/planner.js', 'js/rides.js',

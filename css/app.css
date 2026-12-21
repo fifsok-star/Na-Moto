@@ -473,3 +473,31 @@ label.inv-user > span:nth-child(2) { flex: 1; }
 label.inv-user small { display: block; color: var(--muted); font-weight: 400; }
 label.inv-user input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
 #inv-link { font-size: 13px; }
+
+/* widoczność: wyraźne oznaczenia */
+:root { --pub: #4CD787; --priv: #B388FF; }
+.vis-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: -4px; }
+.vis-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+label.vis-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 14px 10px 12px;
+  border: 2px solid var(--line); border-radius: 16px; background: var(--bg2); color: var(--text); cursor: pointer; transition: all .15s; }
+label.vis-card input { position: absolute; opacity: 0; pointer-events: none; }
+label.vis-card .vc-ic { font-size: 30px; line-height: 1.1; filter: grayscale(.8); opacity: .7; transition: all .15s; }
+label.vis-card b { font: 700 19px 'Barlow Condensed', sans-serif; }
+label.vis-card small { color: var(--muted); font-weight: 400; font-size: 12px; }
+label.vis-card.public:has(input:checked) { border-color: var(--pub); background: #4CD78718; box-shadow: 0 0 0 3px #4CD78733; }
+label.vis-card.private:has(input:checked) { border-color: var(--priv); background: #B388FF18; box-shadow: 0 0 0 3px #B388FF33; }
+label.vis-card:has(input:checked) .vc-ic { filter: none; opacity: 1; transform: scale(1.1); }
+label.vis-card:has(input:checked)::after { content: '✓'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #0E1014; }
+label.vis-card.public:has(input:checked)::after { background: var(--pub); }
+label.vis-card.private:has(input:checked)::after { background: var(--priv); }
+.vis-badge { align-self: flex-start; font: 700 13px Inter, sans-serif; letter-spacing: .6px; padding: 6px 12px; border-radius: 999px; }
+.vis-badge.public { background: #4CD78722; color: var(--pub); border: 1px solid #4CD78766; }
+.vis-badge.private { background: #B388FF22; color: var(--priv); border: 1px solid #B388FF66; }
+.vis-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.vis-pill.public { background: #4CD78722; color: var(--pub); }
+.vis-pill.private { background: #B388FF22; color: var(--priv); }
+.vis-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg2); padding: 4px; border-radius: 14px; }
+.vis-seg button { border: 2px solid transparent; background: none; color: var(--muted); font: 700 15px Inter, sans-serif; padding: 10px; border-radius: 11px; cursor: pointer; }
+.vis-seg button.public.on { background: #4CD78722; border-color: var(--pub); color: var(--pub); }
+.vis-seg button.private.on { background: #B388FF22; border-color: var(--priv); color: var(--priv); }

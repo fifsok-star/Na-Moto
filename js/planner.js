@@ -740,6 +740,13 @@ async function makeRide() {
 
   const res = await modal(`<h3>🏍️ Wspólny przejazd</h3>
     <form class="stack" id="ride-form">
+      <div class="vis-label">Kto może zobaczyć i dołączyć?</div>
+      <div class="vis-cards">
+        <label class="vis-card public"><input type="radio" name="vis" value="public" checked>
+          <span class="vc-ic">🌍</span><b>Publiczny</b><small>Widzą wszyscy w aplikacji</small></label>
+        <label class="vis-card private"><input type="radio" name="vis" value="link">
+          <span class="vc-ic">🔒</span><b>Prywatny</b><small>Tylko z linkiem lub zaproszeniem</small></label>
+      </div>
       <label>Nazwa przejazdu<input name="title" required maxlength="120" value="${esc(routeName())}"></label>
       <label>Miejsce zbiórki
         <div class="place-field" id="meet-field"><span class="dot start"></span><input id="meet-name" value="${esc(meet.name)}" required></div>
@@ -748,10 +755,6 @@ async function makeRide() {
       <label>Data i godzina wyjazdu<input type="datetime-local" name="depart" required value="${nextSaturday()}"></label>
       <label>Opis (tempo, przerwy, co zabrać)<textarea name="desc" maxlength="2000" placeholder="np. Spokojne tempo, przerwa na kawę w połowie"></textarea></label>
       <label>Limit osób (puste = bez limitu)<input type="number" name="max" min="2" max="100" inputmode="numeric"></label>
-      <div class="vis-opts">
-        <label class="vis"><input type="radio" name="vis" value="public" checked><span><b>🌍 Publiczny</b><small>Widzą go wszyscy w aplikacji i mogą dołączyć</small></span></label>
-        <label class="vis"><input type="radio" name="vis" value="link"><span><b>🔒 Prywatny</b><small>Tylko osoby z linkiem lub zaproszone przez Ciebie</small></span></label>
-      </div>
     </form>
     <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" data-result="ok" id="ride-ok">Opublikuj</button></div>`,
   {

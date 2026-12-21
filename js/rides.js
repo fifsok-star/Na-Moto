@@ -37,7 +37,7 @@ export async function loadRides() {
       const joined = r.ride_participants?.some((p) => p.user_id === uid);
       const full = r.max_riders && n >= r.max_riders;
       const past = d < new Date();
-      const tag = (r.visibility === 'link' ? '<span class="tag past">🔒 prywatny</span> ' : '') + (past ? '<span class="tag past">trwa / minął</span>' : joined ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">brak miejsc</span>' : '');
+      const tag = (r.visibility === 'link' ? '<span class="vis-pill private">🔒 prywatny</span> ' : '<span class="vis-pill public">🌍 publiczny</span> ') + (past ? '<span class="tag past">trwa / minął</span>' : joined ? '<span class="tag">jedziesz</span>' : full ? '<span class="tag full">brak miejsc</span>' : '');
       return `<div class="ride-card" data-id="${r.id}">
         <div class="date"><b>${d.getDate()}</b><span>${d.toLocaleString('pl-PL', { month: 'short' })}</span><span>${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
         <div class="body">
@@ -111,15 +111,21 @@ function renderRide() {
   $('#ride-info').innerHTML = `
     <div id="ride-map"></div>
     <div class="card stack">
+      <span class="vis-badge ${r.visibility === 'link' ? 'private' : 'public'}">${r.visibility === 'link' ? '🔒 PRZEJAZD PRYWATNY' : '🌍 PRZEJAZD PUBLICZNY'}</span>
       <div class="row between"><b>🗓️ ${esc(fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</b></div>
       <div>📍 Zbiórka: <b>${esc(r.meet_name)}</b></div>
       <div class="row wrap">
         <a class="btn sm" target="_blank" rel="noopener" href="${googleNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Google</a>
         <a class="btn sm" target="_blank" rel="noopener" href="${mapyNavTo(r.meet_lat, r.meet_lon)}">Dojazd: Mapy.com</a>
       </div>
-      <div class="muted small">Organizator: ${esc(r.organizer_profile?.display_name || '?')} · ${r.visibility === 'link' ? '🔒 prywatny (link / zaproszenie)' : '🌍 publiczny'}</div>
+      <div class="muted small">Organizator: ${esc(r.organizer_profile?.display_name || '?')}</div>
+      ${organizer ? `<div class="vis-label">Widoczność przejazdu</div>
+        <div class="vis-seg" id="ride-vis">
+          <button type="button" data-v="public" class="public ${r.visibility !== 'link' ? 'on' : ''}">🌍 Publiczny</button>
+          <button type="button" data-v="link" class="private ${r.visibility === 'link' ? 'on' : ''}">🔒 Prywatny</button>
+        </div>
+        <p class="small muted" style="margin:0">${r.visibility === 'link' ? 'Widzą go tylko osoby z linkiem lub zaproszone.' : 'Widzą go wszyscy w aplikacji i mogą dołączyć.'}</p>` : ''}
       ${member ? '<button class="btn primary" id="ride-invite">📨 Zaproś znajomych</button>' : ''}
-      ${organizer ? `<label class="switch"><span>🔒 Prywatny – tylko z linkiem lub zaproszeniem</span><input type="checkbox" id="ride-private" ${r.visibility === 'link' ? 'checked' : ''}></label>` : ''}
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
     ${route ? `<div class="stats">
@@ -160,11 +166,12 @@ function renderRide() {
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   $('#ride-invite')?.addEventListener('click', () => openInvite(r));
-  $('#ride-private')?.addEventListener('change', async (e) => {
-    const v = e.target.checked ? 'link' : 'public';
+  $$('#ride-vis button').forEach((b) => b.addEventListener('click', async () => {
+    const v = b.dataset.v;
+    if (v === (r.visibility || 'public')) return;
     try { await api.updateRide(r.id, { visibility: v }); r.visibility = v; renderRide(); toast(v === 'link' ? '🔒 Przejazd jest teraz prywatny' : '🌍 Przejazd jest teraz publiczny'); }
-    catch (err) { e.target.checked = !e.target.checked; toast(errMsg(err), true); }
-  });
+    catch (err) { toast(errMsg(err), true); }
+  }));
   $('#ride-gpx')?.addEventListener('click', () => shareOrDownloadGpx(r.title, toGpx(r.title, routeObj, stops.slice(1, route.kind === 'ab' ? -1 : undefined), route.pois || [])));
   $('#ride-join')?.addEventListener('click', async () => {
     try { await api.joinRide(r.id, uid); toast('Jedziesz! Chat jest już dostępny.'); R.ride = await api.getRide(r.id); renderRide(); setTab('chat'); }
