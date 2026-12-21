@@ -2,6 +2,7 @@
 /* global L */
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
 import { avatarHtml } from './avatars.js';
+import { REQ, intercomText, compatibility } from './intercom.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
@@ -44,7 +45,7 @@ export async function loadRides() {
           <h3>${esc(r.title)}</h3>
           <div class="meta"><span>📍 ${esc(r.meet_name)}</span><span>👤 ${esc(r.organizer_profile?.display_name || '?')}</span></div>
           <div class="meta">${r.route ? `<span>${fmtKm(r.route.distance_m)} · ${fmtTime(r.route.duration_s)}</span>${r.route.winkle ? winkles(+r.route.winkle) : ''}` : ''}
-            <span>👥 ${n}${r.max_riders ? '/' + r.max_riders : ''}</span> ${tag}</div>
+            <span>👥 ${n}${r.max_riders ? '/' + r.max_riders : ''}</span>${r.intercom && r.intercom !== 'none' ? ` <span class="ic-pill ${r.intercom}">🎧 ${REQ[r.intercom].label.toLowerCase()}</span>` : ''} ${tag}</div>
         </div></div>`;
     }).join('');
     $$('.ride-card', box).forEach((c) => c.addEventListener('click', () => openRide(c.dataset.id)));
@@ -81,7 +82,7 @@ export async function openRide(id, tab = 'info') {
 function closeRide(fromPop) {
   $('#ride').hidden = true;
   R.unsub?.(); R.unsub = null;
-  R.map?.remove(); R.map = null;
+  try { R.map?.stop(); R.map?.remove(); } catch { /* już usunięta */ } R.map = null;
   R.ride = null;
   if (!fromPop && history.state?.ride) history.back();
   if (!$('#view-rides').hidden) loadRides();
@@ -128,6 +129,7 @@ function renderRide() {
       ${member ? '<button class="btn primary" id="ride-invite">📨 Zaproś znajomych</button>' : ''}
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
+    ${intercomCard(r, member, organizer)}
     ${route ? `<div class="stats">
       <div class="stat"><b>${fmtKm(route.distance_m)}</b><span>dystans</span></div>
       <div class="stat"><b>${fmtTime(route.duration_s)}</b><span>czas jazdy</span></div>
@@ -140,7 +142,7 @@ function renderRide() {
       <button class="btn wide" id="ride-gpx">📥 Plik GPX</button>
     </div>` : ''}
     <div class="section-title">👥 Uczestnicy</div>
-    <div class="people">${r.ride_participants.map((p) => `<span class="person">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${esc(p.profile?.display_name || '?')}${p.profile?.bike ? `<br><small class="muted">${esc(p.profile.bike)}</small>` : ''}</span></span>`).join('')}</div>
+    <div class="people">${r.ride_participants.map((p) => `<span class="person">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${esc(p.profile?.display_name || '?')}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
     <div class="stack" style="margin-top:16px">
       ${member
         ? (organizer ? '' : '<button class="btn" id="ride-leave">Rezygnuję z przejazdu</button>')
@@ -161,11 +163,13 @@ function renderRide() {
       const c = CATEGORIES[p.cat] || CATEGORIES.history;
       L.marker([p.lat, p.lon], { icon: poiIcon(c.icon, c.color) }).bindTooltip(esc(p.name)).addTo(layer);
     });
-    R.map.fitBounds(line.getBounds(), { padding: [20, 20] });
-  } else R.map.setView([r.meet_lat, r.meet_lon], 12);
+    R.map.fitBounds(line.getBounds(), { padding: [20, 20], animate: false });
+  } else R.map.setView([r.meet_lat, r.meet_lon], 12, { animate: false });
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   $('#ride-invite')?.addEventListener('click', () => openInvite(r));
+  $('#ic-edit')?.addEventListener('click', () => editIntercom(r));
+  $('#cardo-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(r.cardo_link); toast('Link Cardo skopiowany 📋'); } catch { toast('Nie udało się skopiować', true); } });
   $$('#ride-vis button').forEach((b) => b.addEventListener('click', async () => {
     const v = b.dataset.v;
     if (v === (r.visibility || 'public')) return;
@@ -174,6 +178,13 @@ function renderRide() {
   }));
   $('#ride-gpx')?.addEventListener('click', () => shareOrDownloadGpx(r.title, toGpx(r.title, routeObj, stops.slice(1, route.kind === 'ab' ? -1 : undefined), route.pois || [])));
   $('#ride-join')?.addEventListener('click', async () => {
+    const mineIc = R.ctx.profile.intercom;
+    if (r.intercom === 'required' && (!mineIc || mineIc === 'none')) {
+      const ok = await confirmBox('Interkom wymagany', mineIc === 'none'
+        ? 'Na tym przejeździe interkom jest wymagany, a w profilu masz „Nie mam interkomu”. Dołączyć mimo to?'
+        : 'Na tym przejeździe interkom jest wymagany. Masz go? Ustaw markę w ⚙️ Ustawieniach, żeby inni wiedzieli, czy łatwo się połączycie.', 'Dołączam', false);
+      if (!ok) return;
+    }
     try { await api.joinRide(r.id, uid); toast('Jedziesz! Chat jest już dostępny.'); R.ride = await api.getRide(r.id); renderRide(); setTab('chat'); }
     catch (e) { toast(errMsg(e), true); }
   });
@@ -316,5 +327,38 @@ export async function openInvite(ride) {
 
 export async function openInviteById(id) {
   try { const r = R.ride?.id === id ? R.ride : await api.getRide(id); await openInvite(r); }
+  catch (e) { toast(errMsg(e), true); }
+}
+
+// ---------------- Interkom ----------------
+function intercomCard(r, member, organizer) {
+  const req = REQ[r.intercom || 'none'];
+  const comp = compatibility(r.ride_participants.map((p) => p.profile));
+  return `<div class="card stack ic-card">
+    <div class="row between"><b>🎧 Interkom</b><span class="ic-pill ${req.cls}">${req.icon} ${req.label}</span></div>
+    ${r.cardo_link ? (member
+      ? `<div class="cardo-box"><a class="btn primary" target="_blank" rel="noopener" href="${esc(r.cardo_link)}">🎧 Link do połączenia Cardo</a><button class="btn sm" id="cardo-copy">Kopiuj</button></div>
+         <p class="small muted" style="margin:0">Otwórz na telefonie z aplikacją Cardo Connect – dołączysz do grupy przejazdu.</p>`
+      : '<p class="small muted" style="margin:0">🎧 Jest link do grupy Cardo – zobaczysz go po dołączeniu.</p>') : ''}
+    ${r.intercom_note ? `<div class="small">📻 ${esc(r.intercom_note)}</div>` : ''}
+    <div class="ic-comp ${comp.level} small">${comp.html}</div>
+    ${organizer ? '<button class="btn sm ghost" id="ic-edit">✎ Zmień ustawienia interkomu</button>' : ''}
+  </div>`;
+}
+
+async function editIntercom(r) {
+  let ic = r.intercom || 'none';
+  const res = await modal(`<h3>🎧 Interkom na przejeździe</h3>
+    <div class="pill-radio" id="ic-req">${Object.entries(REQ).map(([k, v]) => `<label class="${v.cls}"><input type="radio" name="icx" value="${k}" ${k === ic ? 'checked' : ''}><span>${v.icon} ${v.label}</span></label>`).join('')}</div>
+    <label style="margin-top:12px">🎧 Link do połączenia Cardo<input id="ic-cardo" type="url" inputmode="url" value="${esc(r.cardo_link || '')}" placeholder="https://…"></label>
+    <p class="small muted" style="margin:4px 0 10px">Utwórz grupę w aplikacji Cardo Connect, skopiuj link zaproszenia i wklej tutaj. Zobaczą go tylko uczestnicy.</p>
+    <label>Inne info o łączności<input id="ic-note" maxlength="200" value="${esc(r.intercom_note || '')}" placeholder="np. Sena Mesh – kanał 3"></label>
+    <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" data-result="ok">Zapisz</button></div>`,
+  { onOpen: (b) => $$('[name=icx]', b).forEach((x) => x.addEventListener('change', () => { ic = x.value; })) });
+  if (res !== 'ok') return;
+  const cardo = $('#ic-cardo').value.trim();
+  if (cardo && !/^https:\/\//i.test(cardo)) return toast('Link Cardo musi zaczynać się od https://', true);
+  const fields = { intercom: ic, cardo_link: cardo || null, intercom_note: $('#ic-note').value.trim() || null };
+  try { await api.updateRide(r.id, fields); Object.assign(r, fields); renderRide(); toast('Zapisano ustawienia interkomu'); }
   catch (e) { toast(errMsg(e), true); }
 }

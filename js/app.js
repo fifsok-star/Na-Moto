@@ -8,6 +8,7 @@ import { initRides, loadRides, openRide, openInviteById } from './rides.js';
 import { initSettings, refreshPush, refreshLocation } from './settings.js';
 import { initFeed, refresh as refreshFeed } from './feed.js';
 import { showInstallGuide, isStandalone } from './install.js';
+import { brandOptions } from './intercom.js';
 $$('.install-guide').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); showInstallGuide(); }));
 import { fmtKm, fmtTime } from './geo.js';
 
@@ -322,10 +323,15 @@ function fillProfile() {
   const f = $('#profile-form');
   f.display_name.value = S.profile.display_name || '';
   f.bike.value = S.profile.bike || '';
+  f.intercom.innerHTML = brandOptions(S.profile.intercom || '');
+  f.intercom_model.value = S.profile.intercom_model || '';
+  const syncModel = () => { f.intercom_model.disabled = !f.intercom.value || f.intercom.value === 'none'; };
+  f.intercom.addEventListener('change', syncModel); syncModel();
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     busy(f, async () => {
-      const fields = { display_name: f.display_name.value.trim(), bike: f.bike.value.trim() || null };
+      const fields = { display_name: f.display_name.value.trim(), bike: f.bike.value.trim() || null,
+        intercom: f.intercom.value || null, intercom_model: (f.intercom.value && f.intercom.value !== 'none' && f.intercom_model.value.trim()) || null };
       await api.updateProfile(S.user.id, fields);
       Object.assign(S.profile, fields);
       toast('Zapisano profil');

@@ -9,6 +9,7 @@ import { googleMapsUrl, mapyComUrl, toGpx, shareOrDownloadGpx } from './export.j
 import { fmtKm, fmtTime, simplify, nearestIndex, haversine, curvature, winkleRating } from './geo.js';
 import * as api from './supa.js';
 import * as settings from './settings.js';
+import { REQ } from './intercom.js';
 
 const ME = () => ({ isMe: true, name: 'Moja lokalizacja' });
 
@@ -755,6 +756,10 @@ async function makeRide() {
       <label>Data i godzina wyjazdu<input type="datetime-local" name="depart" required value="${nextSaturday()}"></label>
       <label>Opis (tempo, przerwy, co zabrać)<textarea name="desc" maxlength="2000" placeholder="np. Spokojne tempo, przerwa na kawę w połowie"></textarea></label>
       <label>Limit osób (puste = bez limitu)<input type="number" name="max" min="2" max="100" inputmode="numeric"></label>
+      <div class="vis-label">🎧 Interkom na tym przejeździe</div>
+      <div class="pill-radio">${Object.entries(REQ).map(([k, v], i) => `<label class="${v.cls}"><input type="radio" name="ic" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v.icon} ${v.label}</span></label>`).join('')}</div>
+      <label>🎧 Link do połączenia Cardo (opcjonalnie)<input name="cardo" type="url" inputmode="url" placeholder="https://… – link zaproszenia do grupy z Cardo Connect"></label>
+      <label>Inne info o łączności (opcjonalnie)<input name="icnote" maxlength="200" placeholder="np. Sena Mesh – kanał 3"></label>
     </form>
     <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" data-result="ok" id="ride-ok">Opublikuj</button></div>`,
   {
@@ -786,6 +791,8 @@ async function makeRide() {
   const f = $('#ride-form');
   // dane formularza czytamy zanim modal zniknie z DOM (modal tylko się ukrywa)
   const fd = new FormData(f);
+  const cardo = (fd.get('cardo') || '').toString().trim();
+  if (cardo && !/^https:\/\//i.test(cardo)) return toast('Link Cardo musi zaczynać się od https://', true);
   const depart = new Date(fd.get('depart'));
   if (isNaN(depart)) return toast('Podaj datę wyjazdu', true);
   try {
@@ -800,6 +807,9 @@ async function makeRide() {
       depart_at: depart.toISOString(),
       max_riders: fd.get('max') ? +fd.get('max') : null,
       visibility: fd.get('vis') === 'link' ? 'link' : 'public',
+      intercom: REQ[fd.get('ic')] ? fd.get('ic') : 'none',
+      cardo_link: /^https:\/\//i.test((fd.get('cardo') || '').trim()) ? fd.get('cardo').trim() : null,
+      intercom_note: (fd.get('icnote') || '').toString().trim() || null,
     });
     toast(ride.visibility === 'link' ? '🔒 Prywatny przejazd gotowy – zaproś znajomych' : 'Przejazd opublikowany – chat gotowy!');
     await P.ctx.openRide(ride.id, 'chat');
