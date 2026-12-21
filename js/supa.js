@@ -106,7 +106,7 @@ export async function listRides() {
 }
 export async function getRide(id) {
   const { data, error } = await sb.from('rides')
-    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, confirmed_at, profile:profiles(display_name,bike,avatar,intercom,intercom_model))')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, confirmed_at, profile:profiles(display_name,bike,avatar,intercom,intercom_model,settings))')
     .eq('id', id).single();
   if (error) throw error;
   return data;
