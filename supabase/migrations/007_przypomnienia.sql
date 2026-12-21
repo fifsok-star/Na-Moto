@@ -42,3 +42,6 @@ end $$;
 -- Harmonogram: co 15 minut
 create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule('na-moto-przypomnienia', '*/15 * * * *', 'select public.send_ride_reminders()');
+
+-- Funkcję przypomnień woła tylko harmonogram (nie użytkownicy z zewnątrz)
+revoke execute on function public.send_ride_reminders() from public, anon, authenticated;

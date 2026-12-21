@@ -50,19 +50,32 @@ function bindRules(form) {
   check();
 }
 
-// Pisanie (login, hasło): motocykl przechyla się z lewej na prawą jak w zakrętach; po chwili bez pisania wraca do pionu
+// Pisanie: motocykl wchodzi w zakręt – pochyla się płynnie i coraz głębiej (im więcej znaków, tym mocniej).
+// Login/ksywka: zakręt w lewo, hasło: zakręt w prawo. Po chwili bez pisania powoli wraca do pionu.
 let leanTimer;
-function lean() {
+function lean(input) {
   const m = $('#mascot');
   if (!m) return;
-  m.classList.add('lean');
+  const dir = input.matches('.pw input') ? 1 : -1;
+  const len = (input.value || '').length;
+  const angle = Math.min(32, 4 + len * 2.6) * dir;
+  m.style.setProperty('--lean', `${angle.toFixed(1)}deg`);
+  m.style.setProperty('--shift', `${(angle * 0.55).toFixed(1)}px`);
+  m.classList.add('leaning');
   clearTimeout(leanTimer);
-  leanTimer = setTimeout(() => m.classList.remove('lean'), 900);
+  leanTimer = setTimeout(straighten, 1400);
+}
+function straighten() {
+  const m = $('#mascot');
+  if (!m) return;
+  m.classList.remove('leaning');
+  m.style.setProperty('--lean', '0deg');
+  m.style.setProperty('--shift', '0px');
 }
 
 export function initAuthUi() {
-  document.addEventListener('input', (e) => { if (e.target.matches?.('#auth input')) lean(); });
-  document.addEventListener('focusout', (e) => { if (e.target.matches?.('#auth input')) { clearTimeout(leanTimer); $('#mascot')?.classList.remove('lean'); } });
+  document.addEventListener('input', (e) => { if (e.target.matches?.('#auth input')) lean(e.target); });
+  document.addEventListener('focusout', (e) => { if (e.target.matches?.('#auth input')) { clearTimeout(leanTimer); leanTimer = setTimeout(straighten, 300); } });
   $$('#auth .pw .eye').forEach((b) => {
     b.addEventListener('mousedown', (e) => e.preventDefault()); // nie zabieraj fokusu z pola
     b.addEventListener('click', () => {
