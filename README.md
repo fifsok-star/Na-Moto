@@ -145,3 +145,6 @@ Zakładka **Ekipa** na dolnym pasku. Na telefonie zarządzanie kontami (admin) j
 W **SQL Editor** uruchom `supabase/migrations/014_moja_ekipa.sql`, a w **Edge Functions → notify** podmień kod na aktualny i kliknij **Deploy** (powiadomienia o zaproszeniach i czacie ekipy).
 
 Propozycje wypadów (głosowanie i przejazd dla całej ekipy) włącza `supabase/migrations/015_propozycje_ekipy.sql`.
+
+## Ekran nie gaśnie
+Ustawienia → Ekran. W nawigacji i przy udostępnianiu pozycji działa samo. Na iPhonie w aplikacji z ekranu początkowego wymaga iOS 18.4 lub nowszego.

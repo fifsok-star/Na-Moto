@@ -1,5 +1,6 @@
 // Ekipa na żywo: pozycje uczestników przejazdu, tylko między ich telefonami (nic nie trafia do bazy)
 /* global L */
+import { keepAwake } from './awake.js';
 import { $, esc, toast } from './ui.js';
 import { avatarHtml } from './avatars.js';
 import { haversine } from './geo.js';
@@ -60,7 +61,7 @@ export async function startSharing(rideId, title, departAt) {
   if (V.sharing && V.rideId !== rideId) stopSharing();
   const ok = await watchRide(rideId, title);
   if (!ok) { toast('Nie udało się połączyć z kanałem ekipy. Admin musi uruchomić w Supabase plik 009.', true, 7000); return false; }
-  V.sharing = true; V.last = 0;
+  V.sharing = true; V.last = 0; keepAwake('share', true);
   V.stopAt = Math.max(Date.now(), new Date(departAt || 0).getTime()) + MAX_H * 3600e3;
   V.watch = navigator.geolocation.watchPosition((p) => {
     V.lastPos = { lat: p.coords.latitude, lon: p.coords.longitude };
@@ -80,7 +81,7 @@ function send(force) {
 
 export function stopSharing() {
   if (!V.sharing) return;
-  V.sharing = false;
+  V.sharing = false; keepAwake('share', false);
   if (V.watch != null) navigator.geolocation.clearWatch(V.watch);
   V.watch = null; V.lastPos = null;
   try { V.ch?.send({ type: 'broadcast', event: 'bye', payload: { id: V.me.id } }); } catch { /* rozłączony */ }

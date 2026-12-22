@@ -12,6 +12,7 @@ import * as api from './supa.js';
 import * as settings from './settings.js';
 import { REQ } from './intercom.js';
 import { startNav } from './nav.js';
+import { initAwake, keepAwake } from './awake.js';
 import { myCrews, hasCrew, proposePlan, linkPlan } from './crew.js';
 import { drawTrace, traceOf, legend, shareCard } from './trace.js';
 import { mountMemories, flyPhotos } from './memories.js';
@@ -118,8 +119,7 @@ export function initPlanner(ctx) {
   renderLoopStart();
   locate(false);
   if (settings.get('loc.follow')) startFollow();
-  if (settings.get('map.wakeLock')) wake(true);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && settings.get('map.wakeLock')) wake(true); });
+  initAwake(settings.get('map.wakeLock'));
 }
 
 // ---------------- Reakcja na zmiany ustawień ----------------
@@ -130,7 +130,7 @@ function onSetting(path, v) {
   else if (path === 'plan.avoidFerries') $('#avoid-ferries').checked = !!v;
   else if (path === 'plan.loopKm') { P.loopValues.distance = +v; if (P.loopKind === 'distance') syncSlider(); }
   else if (path === 'loc.follow') { if (v) startFollow(); else stopFollow(); }
-  else if (path === 'map.wakeLock') wake(v);
+  else if (path === 'map.wakeLock') keepAwake('app', v);
   else if (path === 'loc.position') { setMe(v); P.map.setView([v[1], v[0]], 12); }
   else if (path === 'loc.useMe') {
     if (v) { if (!P.points[0]) P.points[0] = ME(); if (!P.loopStart) P.loopStart = ME(); }
@@ -153,14 +153,6 @@ function startFollow() {
   );
 }
 function stopFollow() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; }
-
-let wakeLock = null;
-async function wake(on) {
-  try {
-    if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-    else { await wakeLock?.release(); wakeLock = null; }
-  } catch { /* nieobsługiwane */ }
-}
 
 export function invalidate() { setTimeout(() => P.map?.invalidateSize(), 50); }
 

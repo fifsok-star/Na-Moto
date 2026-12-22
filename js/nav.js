@@ -1,6 +1,7 @@
 // Nawigacja w aplikacji: wskazówki zakręt po zakręcie (OpenRouteService, po polsku), głos, śledzenie pozycji,
 // automatyczne przeliczenie po zjechaniu z trasy.
 /* global L */
+import { keepAwake } from './awake.js';
 import { $, esc, toast, errMsg } from './ui.js';
 import { createMap, pinIcon } from './map.js';
 import { ic } from './icons.js';
@@ -78,8 +79,7 @@ export async function startNav({ input, radiuses, prefs, title, people }) {
   $('#nav-stop').addEventListener('click', finish);
   $('#nav-voice').addEventListener('click', () => { N.voice = !N.voice; $('#nav-voice').innerHTML = ic(N.voice ? 'volume-2' : 'volume-x'); if (!N.voice) speechSynthesis?.cancel(); });
   $('#nav-center').addEventListener('click', () => { N.follow = true; $('#nav-center').classList.remove('on'); if (N.pos) N.map.setView([N.pos[1], N.pos[0]], 16); });
-  try { N.wake = await navigator.wakeLock?.request('screen'); } catch { /* brak */ }
-  document.addEventListener('visibilitychange', rewake);
+  keepAwake('nav', true);
 
   // jeśli jesteś daleko od startu – najpierw dojazd do trasy
   try {
@@ -148,7 +148,6 @@ async function finish() {
     <div class="modal-actions"><button class="btn primary" data-result="ok">Super</button></div>`);
 }
 
-async function rewake() { if (document.visibilityState === 'visible' && $('#nav')) { try { N.wake = await navigator.wakeLock?.request('screen'); } catch { /* brak */ } } }
 
 function onPos(p) {
   const pos = [p.coords.longitude, p.coords.latitude];
@@ -224,8 +223,7 @@ export function stopNav() {
   if (N.watch != null) navigator.geolocation.clearWatch(N.watch);
   N.watch = null;
   try { speechSynthesis?.cancel(); } catch { /* brak */ }
-  try { N.wake?.release(); } catch { /* brak */ }
-  document.removeEventListener('visibilitychange', rewake);
+  keepAwake('nav', false);
   N.offCrew?.(); N.offCrew = null; N.trip = null;
   try { N.map?.remove(); } catch { /* brak */ }
   N.map = null; N.me = null; N.route = null; N.pos = null; N.follow = true;

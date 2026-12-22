@@ -315,6 +315,13 @@
     </div>
 
     <div class="card stack">
+      <h3><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg> Ekran</h3>
+      <label class="switch"><span>Ekran nie gaśnie, gdy aplikacja jest otwarta</span><input type="checkbox" data-set="map.wakeLock"></label>
+      <p class="small muted" id="awake-status" role="status"></p>
+      <p class="small muted" style="margin:0">Gdy zablokujesz telefon przyciskiem, telefon wstrzymuje aplikację: nawigacja i udostępnianie pozycji stają do czasu, aż ją znowu otworzysz.</p>
+    </div>
+
+    <div class="card stack">
       <h3><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg> Lokalizacja</h3>
       <p class="small muted" id="loc-status">Sprawdzam…</p>
       <button class="btn primary" id="loc-allow">Zezwól na lokalizację</button>
@@ -342,7 +349,6 @@
       <p class="small muted" style="margin:-6px 0 0">Na dłuższej trasie podpowiem, kiedy tankować.</p>
       <label>Podkład mapy
         <select data-set="map.layer"><option value="osm">Drogowa</option><option value="dark">Ciemna</option><option value="topo">Teren</option></select></label>
-      <label class="switch"><span>Ekran nie gaśnie podczas oglądania mapy</span><input type="checkbox" data-set="map.wakeLock"></label>
     </div>
 
     <div class="card stack">

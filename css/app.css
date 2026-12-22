@@ -1082,3 +1082,4 @@ label.switch.rp-switch { background: var(--card); padding: 13px 16px; } label.sw
 .crew-all input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); } .crew-all span { display: grid; gap: 1px; min-width: 0; } .crew-all small { color: var(--muted); font-weight: 400; }
 .inv-crews { gap: 8px; margin-bottom: 14px; }
 .inv-all { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 999px; background: var(--bg2); color: var(--ok); font-weight: 600; }
+#awake-status { margin: 0; } #awake-status.ok { color: var(--ok); }
