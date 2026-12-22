@@ -1,5 +1,6 @@
 // Ekran planowania: mapa, wybór punktów, warianty tras, ciekawe miejsca, eksport, zapis i przejazdy
 /* global L */
+import { feedBorder } from './borders.js';
 import { ic } from './icons.js';
 import { $, $$, esc, toast, errMsg, modal, winkles, loading } from './ui.js';
 import { createMap, pinIcon, poiIcon, drawRoute, LAYERS, store } from './map.js';
@@ -139,7 +140,7 @@ function onSetting(path, v) {
 }
 
 function setMe(me) {
-  P.me = me;
+  P.me = me; feedBorder(me[1], me[0]);
   if (!P.meMarker) P.meMarker = L.marker([me[1], me[0]], { icon: L.divIcon({ className: 'me-dot', iconSize: null }), interactive: false }).addTo(P.map);
   else P.meMarker.setLatLng([me[1], me[0]]);
 }

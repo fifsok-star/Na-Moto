@@ -1,5 +1,6 @@
 // Ekipa na żywo: pozycje uczestników przejazdu, tylko między ich telefonami (nic nie trafia do bazy)
 /* global L */
+import { feedBorder } from './borders.js';
 import { keepAwake } from './awake.js';
 import { $, esc, toast } from './ui.js';
 import { avatarHtml } from './avatars.js';
@@ -66,7 +67,7 @@ export async function startSharing(rideId, title, departAt) {
   V.watch = navigator.geolocation.watchPosition((p) => {
     V.lastPos = { lat: p.coords.latitude, lon: p.coords.longitude };
     if (Date.now() > V.stopAt) { stopSharing(); toast('Udostępnianie pozycji wyłączyło się samo'); return; }
-    send(); changed();
+    send(); changed(); feedBorder(V.lastPos.lat, V.lastPos.lon, p.coords.accuracy);
   }, (e) => { if (e.code === 1) { toast('Zezwól na lokalizację, żeby ekipa Cię widziała', true, 5000); stopSharing(); } }, { enableHighAccuracy: true, maximumAge: 3000 });
   pill(); changed();
   return true;

@@ -151,3 +151,6 @@ Ustawienia → Ekran. W nawigacji i przy udostępnianiu pozycji działa samo. Na
 
 ## Ankieta po przejeździe
 Zakończenie przejazdu i ocenę trasy (1–5) włącza `supabase/migrations/016_ankieta_po_przejezdzie.sql`.
+
+## Automatyczne wlepki państw
+Po wjechaniu do nowego państwa flaga dokleja się sama (`js/borders.js`). Państwo podaje Nominatim (OpenStreetMap), a zapasowo Photon; wysyłane jest położenie zaokrąglone do ok. 100 m. Wyłącznik: Ustawienia → Lokalizacja.

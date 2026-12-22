@@ -1,6 +1,7 @@
 // Nawigacja w aplikacji: wskazówki zakręt po zakręcie (OpenRouteService, po polsku), głos, śledzenie pozycji,
 // automatyczne przeliczenie po zjechaniu z trasy.
 /* global L */
+import { feedBorder } from './borders.js';
 import { keepAwake } from './awake.js';
 import { $, esc, toast, errMsg } from './ui.js';
 import { createMap, pinIcon } from './map.js';
@@ -151,7 +152,7 @@ async function finish() {
 
 function onPos(p) {
   const pos = [p.coords.longitude, p.coords.latitude];
-  N.pos = pos;
+  N.pos = pos; feedBorder(pos[1], pos[0], p.coords.accuracy);
   track(p);
   if (!N.me) N.me = L.marker([pos[1], pos[0]], { icon: L.divIcon({ className: 'nav-me', html: '<i></i>', iconSize: null }), zIndexOffset: 1000 }).addTo(N.map);
   else N.me.setLatLng([pos[1], pos[0]]);

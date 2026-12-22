@@ -1,4 +1,5 @@
 // Na Moto – główny plik: logowanie, nawigacja, zapisane trasy, admin, profil
+import { initBorders } from './borders.js';
 import { initViewport } from './viewport.js';
 import { ic } from './icons.js';
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
@@ -226,6 +227,7 @@ function startApp() {
   initExtras(ctx);
   initImporter(ctx);
   initGarage(ctx);
+  initBorders(ctx);
   initSos(ctx);
   initCrew(ctx);
   initMemories(ctx);
@@ -279,6 +281,7 @@ function handleHash() {
     history.replaceState(null, '', location.pathname);
   } else if (/crew=[0-9a-f-]{36}/.test(h)) { openCrew(h.match(/crew=([0-9a-f-]{36})/)[1], /tab=chat/.test(h) ? 'chat' : ''); history.replaceState(null, '', location.pathname); }
   else if (h === '#sos') { openSos(); history.replaceState(null, '', location.pathname); }
+  else if (h === '#garage') { go('garage'); history.replaceState(null, '', location.pathname); }
   else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
 }
 

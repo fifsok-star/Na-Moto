@@ -4,7 +4,7 @@ import { ic } from './icons.js';
 import * as api from './supa.js';
 import * as settings from './settings.js';
 import { traceSvg } from './trace.js';
-import { paintCase, visitCountries } from './stickers.js';
+import { paintCase } from './stickers.js';
 import { ranksHtml, showRanks } from './ranks.js';
 
 const X = { ctx: null };
@@ -27,7 +27,6 @@ export function initExtras(ctx) {
   paint();
   renderGarage();
   document.addEventListener('statschange', renderGarage);
-  document.addEventListener('tripdone', (e) => visitCountries(e.detail?.trail));
   $('#ranks').addEventListener('click', (e) => { const b = e.target.closest('[data-rank]'); if (b) showRanks(b.dataset.rank, settings.get('stats') || {}); });
   nextRide();
   setInterval(() => { if (!document.hidden) nextRide(); }, 120000);

@@ -1,5 +1,5 @@
 // Wlepki na kufrze: flagi odwiedzonych państw. Flagi: country-flag-icons (MIT).
-import { $, $$, esc, modal, toast } from './ui.js';
+import { $, $$, esc, modal } from './ui.js';
 import { ic } from './icons.js';
 import { avatarHtml } from './avatars.js';
 import { ranksOf, RANKS } from './ranks.js';
@@ -36,7 +36,7 @@ export async function paintCase(box) {
   let F; try { F = await loadFlags(); } catch { box.innerHTML = '<p class="small muted">Wlepki wczytają się, gdy wróci internet.</p>'; return; }
   const list = mine().filter((c) => F[c]);
   box.innerHTML = `<button type="button" class="kufer" aria-label="Zmień wlepki na kufrze">${caseHtml(F, list, 'Czysty kufer! Naklej flagi państw, w których już jeździłeś.')}</button>
-    <div class="kf-foot"><span class="muted small">${list.length ? `${list.length} ${plural(list.length)}` : 'Państwa z tras z nawigacją dokleją się same'}</span><button type="button" class="btn sm" data-k="add">${ic('plus')} Naklej flagę</button></div>`;
+    <div class="kf-foot"><span class="muted small">${list.length ? `${list.length} ${plural(list.length)}` : 'Po przekroczeniu granicy flaga doklei się sama'}</span><button type="button" class="btn sm" data-k="add">${ic('plus')} Naklej flagę</button></div>`;
   $$('button', box).forEach((b) => b.addEventListener('click', () => picker(F, box)));
 }
 
@@ -64,22 +64,17 @@ async function picker(F, box) {
       draw();
     } });
   if (res !== 'ok') return;
+  // zdjętej wlepki aplikacja sama już nie doklei
+  settings.set('countriesOff', valid([...valid(settings.get('countriesOff')), ...mine()]).filter((c) => !on.has(c)));
   settings.set('countries', [...on]); paintCase(box);
 }
 
-/** Po trasie z nawigacją: dolicz państwa, przez które prowadziła */
-export async function visitCountries(trail) {
-  if (!trail?.length) return;
-  const step = Math.max(1, Math.ceil(trail.length / 12));
-  const pts = trail.filter((_, i) => i % step === 0 || i === trail.length - 1), found = new Set();
-  for (const [lon, lat] of pts) {
-    try { const j = await (await fetch(`https://photon.komoot.io/reverse?lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&limit=1`)).json(); const c = j.features?.[0]?.properties?.countrycode?.toUpperCase(); if (/^[A-Z]{2}$/.test(c || '')) found.add(c); } catch { /* bez sieci: dokleisz ręcznie */ }
-  }
-  const have = mine(), fresh = [...found].filter((c) => !have.includes(c));
-  if (!fresh.length) return;
-  settings.set('countries', [...have, ...fresh]);
-  paintCase($('#case'));
-  toast(`Nowa wlepka na kufrze: ${fresh.map(countryName).join(', ')}`, false, 6000);
+export const flagSrc = async (c) => { try { return src(await loadFlags(), c); } catch { return 'icons/icon-192.png'; } };
+/** Dokleja nowe państwa (bez tych, które ktoś sam zdjął); zwraca faktycznie dodane */
+export function addCountries(codes) {
+  const have = mine(), off = valid(settings.get('countriesOff')), fresh = valid(codes).filter((c) => !have.includes(c) && !off.includes(c));
+  if (fresh.length) { settings.set('countries', [...have, ...fresh]); paintCase($('#case')); }
+  return fresh;
 }
 
 /** Wizytówka kolegi z ekipy: rangi i kufer */

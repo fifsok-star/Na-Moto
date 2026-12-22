@@ -10,7 +10,7 @@ export const DEFAULTS = {
   notify: { chat: true, rides: true, joins: true, admin: true, invites: true, reminders: true },
   plan: { style: 'curvy', avoidTolls: true, avoidFerries: false, loopKm: 150, poiAsk: true, poiMode: 'suggest', poiDetour: 15, tankKm: 250, poiCats: ['pass', 'view', 'castle', 'history', 'nature', 'museum'] },
   map: { layer: 'osm', wakeLock: false },
-  loc: { useMe: true, follow: false },
+  loc: { useMe: true, follow: false, borders: true },
 };
 
 const S = { ctx: null, data: {}, timer: null, listeners: [] };
