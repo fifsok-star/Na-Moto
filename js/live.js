@@ -134,5 +134,6 @@ function changed() { V.subs.forEach((f) => { try { f(); } catch { /* widok zamkn
 
 export function liveCard(ride) {
   return `<section class="live-card" id="live-card"><div class="live-main"><span class="live-ic">${ic('radio')}</span><div><b>Ekipa na żywo</b><small id="live-txt">Zobaczcie się nawzajem na mapie</small></div></div>
-    <button class="btn sm" id="live-btn" data-ride="${ride.id}"></button></section>`;
+    <button class="btn sm" id="live-btn" data-ride="${ride.id}"></button></section>
+    <button class="btn block sos-line" type="button" data-sos>${ic('triangle-alert')} Awaria? Wezwij pomoc</button>`;
 }

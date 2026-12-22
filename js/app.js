@@ -4,6 +4,7 @@ import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal
 import { initAuthUi, passwordProblems } from './authui.js';
 import { avatarHtml, photoToAvatar } from './avatars.js';
 import { HELMET_TYPES, PATTERNS, VISORS, HELMET_COLORS, helmetSvg, parseHelmet, helmetCode, randomHelmet } from './helmets.js';
+import { initSos, openSos } from './sos.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute, editRideRoute } from './planner.js';
 import { initRides, loadRides, openRide, openInviteById, closeRide, askConfirm } from './rides.js';
@@ -222,6 +223,7 @@ function startApp() {
   initExtras(ctx);
   initImporter(ctx);
   initGarage(ctx);
+  initSos(ctx);
   // na telefonie bez instalacji: raz pokaż instrukcję
   try {
     const k = 'nm_install_shown_' + S.user.id;
@@ -269,7 +271,8 @@ function handleHash() {
     go('rides');
     openRide(m[1], /tab=chat/.test(h) ? 'chat' : 'info').then(() => { if (/confirm=1/.test(h)) askConfirm(m[1]); });
     history.replaceState(null, '', location.pathname);
-  } else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
+  } else if (h === '#sos') { openSos(); history.replaceState(null, '', location.pathname); }
+  else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
 }
 
 function go(view) {

@@ -54,6 +54,26 @@ async function build(table: string, id: string) {
     const when = new Date(r.depart_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", hour: "2-digit", minute: "2-digit" });
     return { kind: "reminders", to: await members(id), title: `⏰ ${r.title} – ${when}`, body: `Zbiórka: ${r.meet_name}. Potwierdź w aplikacji, czy na pewno jedziesz 👉`, url: `#ride=${id}&confirm=1`, tag: `ride-${id}` };
   }
+  if (table === "sos") {
+    const { data: s } = await sb.from("sos").select("user_id, kind, note, created_at, resolved_at").eq("id", id).maybeSingle();
+    if (!s || s.resolved_at || Date.now() - new Date(s.created_at).getTime() > 600e3) return null;
+    const what: Record<string, string> = { breakdown: "awaria", crash: "wypadek", fuel: "brak paliwa", tire: "kapeć", other: "potrzebna pomoc" };
+    const to = ((await sb.from("profiles").select("id").eq("status", "approved")).data ?? []).map((p) => p.id).filter((u) => u !== s.user_id);
+    return { kind: "sos", to, title: `🆘 ${await name(s.user_id)}: ${what[s.kind]}`, body: `${s.note ? s.note.slice(0, 120) + ". " : ""}Stuknij, żeby zobaczyć na mapie i pomóc.`, url: "#sos", tag: `sos-${id}` };
+  }
+  if (table === "sos_help") {
+    const [sos, user] = id.split(":");
+    const { data: h } = await sb.from("sos_helpers").select("dist_m").eq("sos_id", sos).eq("user_id", user).maybeSingle();
+    const { data: s } = await sb.from("sos").select("user_id, resolved_at").eq("id", sos).maybeSingle();
+    if (!h || !s || s.resolved_at) return null;
+    return { kind: "sos", to: [s.user_id], title: `🤝 ${await name(user)} jedzie z pomocą`, body: h.dist_m ? `Ma do Ciebie ok. ${Math.max(1, Math.round(h.dist_m / 1000))} km w linii prostej.` : "Jest w drodze do Ciebie.", url: "#sos", tag: `soshelp-${id}` };
+  }
+  if (table === "sos_done") {
+    const { data: s } = await sb.from("sos").select("user_id, resolved_at").eq("id", id).maybeSingle();
+    if (!s?.resolved_at) return null;
+    const to = ((await sb.from("sos_helpers").select("user_id").eq("sos_id", id)).data ?? []).map((h) => h.user_id);
+    return { kind: "sos", to, title: `✅ ${await name(s.user_id)}: SOS odwołane`, body: "Pomoc nie jest już potrzebna. Dzięki!", url: "#", tag: `sos-${id}` };
+  }
   if (table === "profiles") {
     const to = ((await sb.from("profiles").select("id").eq("is_admin", true).eq("status", "approved")).data ?? []).map((p) => p.id);
     return { kind: "admin", to, title: "🛡️ Nowe konto do zatwierdzenia", body: `${await name(id)} czeka na akceptację`, url: "#admin", tag: "admin" };
@@ -84,7 +104,7 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(APP, keys.publicKey, keys.privateKey);
   const payload = JSON.stringify({ title: ev.title, body: ev.body, url: APP + ev.url, tag: ev.tag });
   await Promise.all((subs ?? []).map(async (s) => {
-    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { TTL: 86400 }); }
+    try { await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, ev.kind === "sos" ? { TTL: 7200, urgency: "high" } : { TTL: 86400 }); }
     catch (e) { if ([404, 410].includes((e as any).statusCode)) await sb.from("push_subscriptions").delete().eq("endpoint", s.endpoint); }
   }));
   return out({ sent: subs?.length ?? 0 });

@@ -127,3 +127,9 @@ Pogoda i wysokości: Open-Meteo (bez klucza, użytek niekomercyjny). Ikony: Luci
 
 ## Garaż i kto prowadzi
 W **SQL Editor** uruchom `supabase/migrations/010_garaz.sql` (pojazdy, przebieg, serwis; każdy widzi tylko swoje) i `supabase/migrations/011_kto_prowadzi.sql` (prowadzący i zamykający grupę).
+
+## SOS, pomoc na trasie
+1. W **SQL Editor** uruchom `supabase/migrations/012_sos.sql`.
+2. W **Edge Functions → notify** podmień kod na `supabase/functions/notify/index.ts` i kliknij **Deploy** (bez tego SOS działa, ale bez powiadomień przy zamkniętej aplikacji).
+
+Sygnał z pozycją widzą zatwierdzeni użytkownicy, najwyżej przez 12 h. Po odwołaniu pozycja, telefon i opis są kasowane. SOS nie wzywa służb: przy wypadku najpierw 112.

@@ -59,6 +59,7 @@ export async function startNav({ input, radiuses, prefs, title, people }) {
     <div id="nav-map"></div>
     <div class="nav-top"><div class="nav-arrow" id="nav-arrow">🏍️</div><div class="nav-text"><b id="nav-dist">Ładuję trasę…</b><span id="nav-instr">${esc(title || '')}</span></div></div>
     <div class="nav-next" id="nav-next" hidden></div>
+    <button class="fab sos-fab nav-sos" type="button" data-sos aria-label="SOS, potrzebuję pomocy">SOS</button>
     <div class="nav-bottom">
       <div class="nav-stat"><b id="nav-left">–</b><span>do celu</span></div>
       <div class="nav-stat"><b id="nav-eta">–</b><span>przyjazd</span></div>

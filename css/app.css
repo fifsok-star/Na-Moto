@@ -948,3 +948,34 @@ label.g-drop { position: relative; aspect-ratio: 16 / 8; border-radius: 20px; ba
 .sc-row + .sc-row { margin-top: 24px; }
 .elev-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; } .elev-sum span { display: inline-flex; align-items: center; gap: 5px; } .elev-sum .i { width: 17px; height: 17px; color: var(--accent2); } .elev-sum b { font: 700 19px var(--disp); }
 #ride-elev { margin-bottom: 10px; } .ride-pane #ride-elev .elev { background: var(--card); }
+
+/* SOS: pomoc na trasie */
+:root { --sos: #D9222A; }
+.sos-fab { background: var(--sos) !important; color: #fff !important; font: 700 18px/1 var(--disp); letter-spacing: .5px; }
+.nav-sos { position: absolute; right: 12px; bottom: calc(112px + var(--safe-b)); z-index: 500; }
+.sos-line { margin-bottom: 10px; color: var(--bad); }
+#sos-bar { position: fixed; z-index: 3250; top: 0; left: 0; right: 0; height: calc(60px + var(--safe-t)); padding: var(--safe-t) 14px 0; border: 0; background: var(--sos); color: #fff; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; cursor: pointer; }
+.sos-tag { font: 700 20px/1 var(--disp); background: #fff; color: var(--sos); border-radius: 10px; padding: 7px 9px 6px; animation: sos-blink 1.2s 8 steps(2, jump-none); }
+@keyframes sos-blink { 50% { opacity: .35; } }
+.sos-tx { flex: 1; min-width: 0; } .sos-tx b, .sos-tx small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sos-tx b { font-weight: 700; font-size: 15px; } .sos-tx small { font-size: 12.5px; }
+.sos-go { background: #fff; color: #8E1016; font-weight: 700; font-size: 14px; border-radius: 999px; padding: 9px 15px; }
+.has-sos .screen, .has-sos .overlay, .has-sos #nav, .has-sos #fly-full { top: calc(60px + env(safe-area-inset-top, 0px)); --safe-t: 0px; }
+.has-sos #feed-panel { top: calc(68px + var(--safe-t)); }
+#sos { position: fixed; inset: 0; z-index: 3300; background: var(--bg); overflow-y: auto; display: flex; flex-direction: column; animation: fadeIn .2s; }
+.sos-in { width: 100%; max-width: 560px; margin: 0 auto; padding: calc(14px + var(--safe-t)) 16px calc(24px + var(--safe-b)); display: flex; flex-direction: column; gap: 14px; }
+.sos-in p { margin: -4px 0 0; }
+.sos-head { display: flex; align-items: center; justify-content: space-between; } .sos-head h2 { font-size: 32px; margin: 0; }
+.sos-head.over { position: absolute; z-index: 900; top: calc(12px + var(--safe-t)); left: 14px; right: 14px; pointer-events: none; } .sos-head.over h2 { background: var(--sos); color: #fff; border-radius: 12px; padding: 5px 13px 3px; font-size: 26px; } .sos-head.over .icon-btn { pointer-events: auto; background: var(--card); }
+.sos-112 { display: flex; align-items: center; gap: 14px; background: var(--card); color: var(--text); border-radius: 20px; padding: 14px 16px; text-decoration: none; box-shadow: inset 0 0 0 2px var(--sos); } .sos-112 .i { width: 28px; height: 28px; color: var(--bad); flex: none; } .sos-112 b { display: block; font: 700 22px/1.1 var(--disp); } .sos-112 small { color: var(--muted); font-size: 13px; }
+.sos-pos { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 20px; padding: 12px 16px; } .sos-pos > .i { width: 24px; height: 24px; flex: none; color: var(--accent2); } .sos-pos > span { flex: 1; min-width: 0; } .sos-pos b, .sos-pos small { display: block; } .sos-pos b { font-variant-numeric: tabular-nums; } .sos-pos small { color: var(--muted); font-size: 12.5px; }
+.sos-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-top: -8px; } .sos-kinds button { display: grid; justify-items: center; gap: 6px; background: var(--card); color: var(--text); border: 2px solid transparent; border-radius: 18px; padding: 13px 6px; font: 600 13.5px Inter, sans-serif; cursor: pointer; } .sos-kinds .i { width: 26px; height: 26px; } .sos-kinds .on { border-color: var(--bad); background: color-mix(in srgb, var(--sos) 22%, var(--card)); }
+.btn.sos-send { background: var(--sos); color: #fff; }
+#sos-map { flex: 1 0 34vh; min-height: 230px; }
+#sos-cards { flex: 0 1 auto; max-height: 62vh; overflow-y: auto; width: 100%; max-width: 620px; margin: 0 auto; padding: 12px 12px calc(16px + var(--safe-b)); display: grid; gap: 12px; }
+.sos-card { background: var(--card); border-radius: 26px; padding: 16px; display: grid; gap: 11px; } .sos-card p { margin: 0; font-size: 16px; overflow-wrap: anywhere; } .sos-card .sos-112 { background: var(--bg2); }
+.sos-who { display: flex; align-items: center; gap: 12px; } .sos-who > div { flex: 1; min-width: 0; } .sos-who b { display: block; font: 700 24px/1.1 var(--disp); } .sos-who small { color: var(--muted); } .sos-who strong { font: 700 26px var(--disp); white-space: nowrap; }
+.sos-help { display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; } .sos-acts { display: flex; gap: 8px; } .sos-acts .btn { flex: 1; padding-inline: 8px; }
+.sos-mark { width: 0 !important; height: 0 !important; } .sos-mark .avatar { position: absolute; left: -25px; top: -25px; width: 50px !important; height: 50px !important; border: 4px solid var(--sos); background-color: var(--card); } .sos-mark > i { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; border-radius: 50%; background: var(--sos); animation: sos-ring 1.8s infinite ease-out; } .sos-mark > span:last-child { position: absolute; top: 28px; translate: -50% 0; background: var(--sos); color: #fff; font: 700 12px Inter, sans-serif; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+@keyframes sos-ring { from { opacity: .7; } to { transform: scale(2.6); opacity: 0; } }
+@media (min-width: 900px) { #sos[data-v=list] { flex-direction: row; } #sos-map { flex: 1; height: 100%; } #sos-cards { flex: 0 0 420px; max-height: none; margin: 0; align-content: start; padding-top: 76px; } .nav-sos { bottom: 30px; } }
+body:has(#sos) #toast { bottom: auto; top: calc(74px + var(--safe-t)); }

@@ -1,9 +1,9 @@
 // Service worker: aplikacja działa szybko i otwiera się bez sieci.
 // Zmień VERSION przy każdej aktualizacji, żeby telefony pobrały nowe pliki.
-const VERSION = 'na-moto-v36';
+const VERSION = 'na-moto-v37';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/ui.js', 'js/authui.js', 'js/avatars.js', 'js/push.js', 'js/settings.js', 'js/feed.js', 'js/install.js', 'js/intercom.js', 'js/nav.js', 'js/mascot.js', 'js/theme.js', 'js/bikes.js', 'js/helmets.js', 'js/icons.js', 'js/linkparse.js', 'js/importer.js', 'js/garage.js', 'js/trace.js', 'js/weather.js', 'js/flyover.js', 'js/live.js', 'js/extras.js', 'js/supa.js', 'js/config.js', 'js/planner.js', 'js/rides.js',
+  'js/app.js', 'js/ui.js', 'js/authui.js', 'js/avatars.js', 'js/push.js', 'js/settings.js', 'js/feed.js', 'js/install.js', 'js/intercom.js', 'js/nav.js', 'js/mascot.js', 'js/theme.js', 'js/bikes.js', 'js/helmets.js', 'js/icons.js', 'js/linkparse.js', 'js/importer.js', 'js/garage.js', 'js/sos.js', 'js/trace.js', 'js/weather.js', 'js/flyover.js', 'js/live.js', 'js/extras.js', 'js/supa.js', 'js/config.js', 'js/planner.js', 'js/rides.js',
   'js/map.js', 'js/geo.js', 'js/routing.js', 'js/pois.js', 'js/geocode.js', 'js/export.js',
   'icons/logo.svg', 'icons/icon-192.png', 'icons/favicon.png', 'img/hero.svg',
 ];
@@ -68,6 +68,9 @@ self.addEventListener('push', (e) => {
     badge: 'icons/favicon.png',
     tag: d.tag,
     renotify: !!d.tag,
+    // SOS zostaje na ekranie, dopóki ktoś nie zareaguje
+    requireInteraction: /^sos-/.test(d.tag || '') && /🆘/.test(d.title || ''),
+    vibrate: /🆘/.test(d.title || '') ? [500, 200, 500, 200, 500] : undefined,
     // duży obrazek z maskotką przy nowych przejazdach i zaproszeniach (Android/komputer)
     image: /Nowy przejazd|Zaproszenie/.test(d.title || '') ? 'img/push-ride.png' : undefined,
     data: { url: d.url || './' },
