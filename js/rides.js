@@ -360,7 +360,7 @@ function appendMsg(m, lastDay) {
   if (day !== lastDay) box.insertAdjacentHTML('beforeend', `<div class="day-sep">${esc(day)}</div>`);
   const mine = m.user_id === R.ctx.user.id;
   const bubble = `<div class="msg ${mine ? 'mine' : ''}">
-    <div class="whopick">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
+    <div class="who">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
     <p>${linkify(esc(m.body))}</p></div>`;
   box.insertAdjacentHTML('beforeend', `<div class="msg-row ${mine ? 'mine' : ''}" data-mid="${m.id}">${mine ? '' : avatarHtml(R.names[m.user_id], m.user_id, R.avatars[m.user_id], 28)}${bubble}</div>`);
   return day;
