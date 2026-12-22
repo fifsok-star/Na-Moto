@@ -39,7 +39,7 @@ export function startFlyover(map, coords, { color = '#FF7A1A', pois = [], onEnd 
   (map.getContainer().parentElement || document.body).appendChild(hud);
   document.documentElement.classList.add('is-flying');
   map.setView(ll[0], t.len > 60000 ? 13 : 14, { animate: false });
-  F = { map, mark, hud, i: 0, raf: 0, on: true, speed: 1, onEnd, prev: performance.now(), shown: '', ang: t.head[0], lean: 0 };
+  F = { map, mark, hud, i: 0, raf: 0, on: true, speed: 1, slow: 1, onEnd, prev: performance.now(), shown: '', ang: t.head[0], lean: 0 };
   const m = $('.mascot-mini', hud), bike = () => mark.getElement()?.querySelector('.fb-in');
   $('.mm-body', hud).style.animation = 'none';
   const paint = () => {
@@ -56,6 +56,7 @@ export function startFlyover(map, coords, { color = '#FF7A1A', pois = [], onEnd 
     const L0 = LEVELS[t.level[i]]; const lv = $('#fly-lvl', hud); lv.textContent = L0.name; lv.style.color = L0.color;
     if (document.activeElement !== $('#fly-pos', hud) || F.on) $('#fly-pos', hud).value = Math.round((i / (n - 1)) * 1000);
     const near = pass.find((q) => Math.abs(q.i - i) < Math.max(12, n / 60));
+    F.slow = near?.photo ? 0.35 : 1; // przy zdjęciu zwolnij, żeby zdążyć je obejrzeć
     const box = $('#fly-poi', hud);
     if (near && F.shown !== near.id) { F.shown = near.id; box.innerHTML = `${near.icon || ''} <b>${esc(near.name)}</b>`; box.hidden = false; }
     if (!near) { box.hidden = true; F.shown = ''; }
@@ -64,7 +65,7 @@ export function startFlyover(map, coords, { color = '#FF7A1A', pois = [], onEnd 
     if (!F) return;
     const dt = Math.max(0, Math.min(0.1, (now - F.prev) / 1000)); F.prev = now;
     if (F.on) {
-      F.i += (rate * F.speed * dt) / cost[Math.min(n - 1, Math.floor(F.i))];
+      F.i += (rate * F.speed * F.slow * dt) / cost[Math.min(n - 1, Math.floor(F.i))];
       if (F.i >= n - 1) { F.i = n - 1; F.on = false; $('#fly-play', hud).innerHTML = ic('rotate-ccw'); }
       paint();
     }

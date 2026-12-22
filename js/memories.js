@@ -177,7 +177,7 @@ export async function mountMemories(box, target, layer, onList) {
 }
 
 /** Zdjęcia jako „ciekawe miejsca” w podglądzie jazdy */
-export const flyPhotos = (list) => (list || []).filter((m) => m.lat != null).map((m) => ({ id: 'mem-' + m.id, name: m.caption || m.profile?.display_name || '', lat: m.lat, lon: m.lon, icon: `<img class="fly-photo" src="${esc(url(m, 't'))}" alt="">` }));
+export const flyPhotos = (list) => (list || []).filter((m) => m.lat != null).map((m) => ({ photo: true, id: 'mem-' + m.id, name: m.caption || m.profile?.display_name || '', lat: m.lat, lon: m.lon, icon: `<img class="fly-photo" src="${esc(url(m, 't'))}" alt="">` }));
 
 // ---------------- Oglądanie na pełnym ekranie ----------------
 function viewer(list, i, target, reload, auto = false) {
