@@ -146,7 +146,7 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .place-field .x { color: var(--muted); right: 0; width: 36px; }
 .place-field:has(.x) .gps { right: 34px; } .place-field:has(.x) input { padding-right: 78px; }
 input[type=search]::-webkit-search-cancel-button { display: none; }
-#add-stop { align-self: flex-start; margin: 4px 0 -4px 28px; }
+.ab-links { display: flex; justify-content: space-between; gap: 12px; margin: 4px 2px -4px 28px; }
 
 /* styl jazdy: im bardziej kręto, tym gęstsza linia */
 .styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -879,3 +879,9 @@ body:has(#ride:not([hidden]) #ride-chat:not([hidden])) #live-pill { bottom: calc
 .fly-title { position: absolute; z-index: 900; top: calc(12px + var(--safe-t)); left: 50%; translate: -50% 0; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   background: var(--glass); backdrop-filter: blur(16px); border-radius: 999px; padding: 8px 20px; font: 700 22px var(--disp); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .ride-pane .cta .btn:not(.nav-btn) { background: var(--card); }
+
+/* import trasy */
+.im-file { cursor: pointer; margin: 10px 0 0; flex-direction: row; } .im-file input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
+.im-file:focus-within { outline: 3px solid var(--accent2); outline-offset: 2px; }
+#im-text { margin-top: 6px; resize: none; } #im-paste { margin-top: 10px; }
+#im-busy { position: fixed; inset: 0; z-index: 3200; background: #000a; color: #fff; display: grid; place-content: center; justify-items: center; gap: 14px; font: 700 22px var(--disp); animation: fadeIn .2s; }

@@ -317,7 +317,7 @@ function openSheet(html) {
   $('#view-plan').classList.add('has-sheet');
 }
 // Zamknięcie trasy i start nowego planowania
-export function resetPlan(keepStart = true) {
+export function resetPlan(keepStart = true, focus = true) {
   stopFlyover();
   poiToken++;
   P.results = []; P.sel = 0; P.pois = []; P.addedPois = []; P.saved = null; P.poiPlan = null; P.editRide = null;
@@ -329,7 +329,7 @@ export function resetPlan(keepStart = true) {
   renderMarkers();
   closeSheet();
   $('#planner').classList.remove('collapsed');
-  if (P.mode === 'ab') setTimeout(() => $$('#points input')[1]?.focus(), 50);
+  if (focus && P.mode === 'ab') setTimeout(() => $$('#points input')[1]?.focus(), 50);
 }
 
 export function closeSheet() {
@@ -417,9 +417,8 @@ function bindSheet() {
 // Ile dołu mapy zasłania panel (docelowo, po animacji)
 function sheetCover() {
   const sh = $('#sheet');
-  if (sh.hidden) return 100;
   const max = parseFloat(getComputedStyle(sh).getPropertyValue('--mini')) || 270;
-  return sh.classList.contains('mini') ? max : window.innerHeight * 0.5;
+  return !sh.hidden && sh.classList.contains('mini') ? max : window.innerHeight * 0.5;
 }
 
 function fitRoute() {
@@ -606,6 +605,7 @@ function updateExportLinks() {
 
 function routeName() {
   const r = P.results[P.sel];
+  if (r.title) return r.title;
   const a = r.stops[0]?.name || 'Start';
   if (r.kind === 'loop') return `Pętla ${fmtKm(r.distance)} z ${a}`;
   return `${a} → ${r.stops[r.stops.length - 1]?.name || 'Cel'}`;
@@ -1008,6 +1008,37 @@ export function showSavedRoute(rec) {
   drawResults(true);
   renderSheet();
   loadPois();
+}
+
+// ---------------- Import (link lub plik) ----------------
+export const myPosition = async () => P.me || (P.me = await getPosition());
+export function fillPlan(points) {
+  resetPlan(true, false);
+  setPlanMode('ab');
+  P.points = points.map((p, i) => p || (i === 0 ? P.points[0] || ME() : null));
+  renderPoints(); renderMarkers();
+  focusPoint(P.points[P.points.length - 1]);
+}
+export function showImported(r) {
+  resetPlan(true, false);
+  // pola planera pokazują przystanki, więc trasę można dalej zmieniać
+  setPlanMode(r.kind === 'loop' && r.stops.length < 2 ? 'loop' : 'ab');
+  if (P.mode === 'ab') { P.points = r.stops.map((s) => ({ name: s.name || `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`, lon: s.lon, lat: s.lat })); renderPoints(); }
+  else { P.loopStart = { ...r.stops[0] }; renderLoopStart(); }
+  r.wayPoints = r.wayPoints || r.input.map((c) => nearestIndex(r.coords, c));
+  P.resolved = r.stops;
+  P.results = [r]; P.sel = 0;
+  $('#planner').classList.add('collapsed');
+  drawResults(true);
+  renderSheet();
+  loadPois();
+  toast('Trasa zaimportowana');
+}
+function setPlanMode(mode) {
+  P.mode = mode;
+  $$('#plan-mode button').forEach((x) => x.classList.toggle('on', x.dataset.mode === mode));
+  $('#ab-fields').hidden = mode !== 'ab';
+  $('#loop-fields').hidden = mode !== 'loop';
 }
 
 // ---------------- Edycja trasy wspólnego przejazdu ----------------

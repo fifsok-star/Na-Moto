@@ -14,6 +14,7 @@ import { brandOptions } from './intercom.js';
 import { mascotSays } from './mascot.js';
 import { initTheme } from './theme.js';
 import { traceSvg } from './trace.js';
+import { initImporter } from './importer.js';
 import { initLive } from './live.js';
 import { initExtras, nextRide, renderGarage } from './extras.js';
 initTheme();
@@ -178,6 +179,8 @@ function maybeAskAvatar() {
 }
 
 // Link z zaproszeniem zapamiętujemy, zanim ktoś się zaloguje lub założy konto
+// treść udostępniona z innej aplikacji (Android) – zapamiętaj do zalogowania
+(() => { const q = new URLSearchParams(location.search); const t = ['url', 'text', 'title'].map((k) => q.get(k)).filter(Boolean).join(' '); if (q.has('share')) { try { sessionStorage.setItem('nm_shared', t); } catch { /* brak */ } history.replaceState(null, '', location.pathname + location.hash); } })();
 (() => { const m = location.hash.match(/join=([0-9a-f]{8,40})/); if (m) { try { localStorage.setItem('nm_join_code', m[1]); } catch { /* brak */ } } })();
 
 // ---------------- Start ----------------
@@ -216,6 +219,7 @@ function startApp() {
   initFeed(ctx);
   initLive(ctx);
   initExtras(ctx);
+  initImporter(ctx);
   // na telefonie bez instalacji: raz pokaż instrukcję
   try {
     const k = 'nm_install_shown_' + S.user.id;

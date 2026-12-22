@@ -68,6 +68,21 @@ export async function orsDirections(body) {
   return j;
 }
 
+// Krótki link (maps.app.goo.gl, mapy.com/s/…) → pełny; przeglądarka sama nie może go rozwinąć
+export async function expandLink(link) {
+  const { data: { session } } = await sb.auth.getSession();
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/route`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || SUPABASE_ANON_KEY}` },
+      body: JSON.stringify({ link }) });
+  } catch { throw new Error('Brak połączenia z serwerem'); }
+  const j = await res.json().catch(() => null);
+  if (j?.url) return j.url;
+  if (/punkt/i.test(j?.error || '') || res.status >= 500) throw new Error('Krótkie linki jeszcze nie działają: admin musi wgrać nową wersję funkcji „route” w Supabase');
+  throw new Error(j?.error || 'Nie udało się otworzyć tego linku');
+}
+
 // ---------- Trasy ----------
 export async function saveRoute(r) {
   const { data, error } = await sb.from('routes').insert(r).select().single();
