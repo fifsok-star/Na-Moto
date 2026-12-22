@@ -1031,3 +1031,9 @@ body:has(#mem-view) #toast, body:has(#mem-pin) #toast { bottom: auto; top: calc(
 .kf-grid button { display: grid; justify-items: center; align-content: start; gap: 6px; border: 2px solid transparent; border-radius: 16px; background: var(--bg2); color: var(--text); padding: 10px 6px; font: 500 12px/1.25 Inter, sans-serif; cursor: pointer; } .kf-grid img { width: 54px; height: 36px; object-fit: cover; border-radius: 5px; } .kf-grid .on { border-color: var(--accent2); background: color-mix(in srgb, var(--accent) 18%, var(--bg2)); font-weight: 700; } .kf-grid span { overflow-wrap: anywhere; }
 .person[data-who] { cursor: pointer; }
 .rider-top { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; } .rider-top h3 { margin: 0; } .rider-ranks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; } .rider-ranks span { display: inline-flex; align-items: center; gap: 6px; background: var(--bg2); border-radius: 999px; padding: 7px 13px; font-weight: 600; font-size: 14px; } .rider-ranks .i { width: 17px; height: 17px; color: var(--accent2); }
+
+/* ciekawe miejsca w przejeździe */
+#ride-pois { margin-bottom: 14px; } #ride-pois .poi { cursor: pointer; } #ride-pois .poi > .i { width: 19px; height: 19px; color: var(--muted); flex: none; } #ride-pois .poi .ic { background: var(--card); } .rp-more { padding: 12px 0 4px; }
+.rp-switch { background: var(--card); border-radius: 20px; padding: 12px 16px; margin: 0; } .rp-switch span { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; } .rp-switch .i { width: 20px; height: 20px; color: var(--accent2); } #rp-body { padding-top: 12px; }
+label.switch.rp-switch { background: var(--card); padding: 13px 16px; } label.switch.rp-switch span .i { color: var(--accent2); margin: 0; }
+#ride-map:not(.map-on):has(.leaflet-popup) .map-guard { display: none; }

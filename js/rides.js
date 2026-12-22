@@ -15,6 +15,7 @@ import { fmtKm, fmtTime } from './geo.js';
 import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js';
 import { rankLine } from './ranks.js';
 import { showRider } from './stickers.js';
+import { mountRidePois } from './ridepois.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -149,7 +150,7 @@ function renderRide() {
     ${confirmPanel(r, member, organizer)}
     ${!member ? `<button class="btn primary block big" id="ride-join" ${full ? 'disabled' : ''}>${full ? 'Brak wolnych miejsc' : `${ic('motorbike')} Dołączam!`}</button>` : ''}
     <div id="ride-map"></div>
-    ${route ? `${legend()}<div id="ride-elev"><div class="sk" style="height:150px"></div></div>` : ''}
+    ${route ? `${legend()}<div id="ride-pois"></div><div id="ride-elev"><div class="sk" style="height:150px"></div></div>` : ''}
     ${member ? liveCard(r) : ''}
     ${route ? `<div class="cta"><button class="btn nav-btn" id="nav-ride">${ic('navigation')} Nawiguj</button>
       <button class="btn" id="ride-fly">${ic('play')} Podgląd jazdy</button></div>
@@ -223,13 +224,15 @@ function renderRide() {
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   if (route) {
-    let shots = [];
+    let shots = [], sights = [];
+    mountRidePois($('#ride-pois'), route, R.map, (l) => { sights = l; });
     if (member) mountMemories($('#ride-mem'), { ride: r.id, coords: route.geometry, title: r.title }, R.map, (l) => { shots = l; });
     loadRideElevation(r.id, route, R.map);
     rideWeather(route.geometry, route.duration_s, r.depart_at).then((w) => { const b = $('#ride-wx'); if (b && R.ride?.id === r.id) { b.innerHTML = weatherHtml(w); if (w.state === 'past') b.previousElementSibling.remove(); } })
       .catch(() => { const b = $('#ride-wx'); if (b) b.innerHTML = '<p class="small muted">Prognoza jest chwilowo niedostępna.</p>'; });
     $('#ride-fly').addEventListener('click', () => openFlyover(route.geometry, { title: r.title, color: bikeStyle(R.ctx.profile).color,
-      pois: [...flyPhotos(shots), ...(route.pois || []).map((p, i) => ({ id: p.id || 'p' + i, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon }))] }));
+      pois: [...flyPhotos(shots), ...(route.pois || []).map((p, i) => ({ id: p.id || 'p' + i, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon })),
+        ...sights.filter((p) => p.off < 1200).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon }))] }));
     $('#ride-img').addEventListener('click', () => shareCard({ name: r.title, coords: route.geometry, distance: route.distance_m, duration: route.duration_s, winkle: route.winkle,
       sub: `${fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, ${r.meet_name}`.slice(0, 58), mascot: mascotSvg({ size: 220 }) }, { onSaved: () => toast('Obrazek zapisany') }).catch((e) => toast(errMsg(e), true)));
   }
