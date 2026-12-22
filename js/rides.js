@@ -16,7 +16,7 @@ import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js
 import { rankLine } from './ranks.js';
 import { showRider } from './stickers.js';
 import { mountRidePois } from './ridepois.js';
-import { crewIds } from './crew.js';
+import { crewIds, myCrews } from './crew.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -441,12 +441,14 @@ export async function openInvite(ride) {
   } catch { /* lista osób opcjonalna */ }
   const crew = crewIds();
   const others = users.filter((u) => u.id !== uid && !members.includes(u.id)).sort((a, b) => crew.has(b.id) - crew.has(a.id));
-  const crewFree = others.filter((u) => crew.has(u.id) && !invited.includes(u.id));
+  const free = new Set(others.filter((u) => !invited.includes(u.id)).map((u) => u.id));
+  const crews = myCrews().map((c) => ({ ...c, left: c.ids.filter((i) => free.has(i)) })).filter((c) => c.left.length);
   const picked = new Set();
   const res = await modal(`<h3>${ic('mail')} Zaproś na przejazd</h3>
     <p class="small muted" style="margin:-6px 0 10px">${ride.visibility === 'link'
       ? `${ic('lock')} Przejazd prywatny – zobaczą go tylko osoby z tym linkiem albo zaproszone niżej.`
       : `${ic('globe')} Przejazd publiczny – widzą go wszyscy w aplikacji. Link przyda się, żeby zaprosić kogoś spoza listy.`}</p>
+    ${crews.length ? `<div class="stack inv-crews">${crews.map((c) => `<button type="button" class="btn block primary" data-result="crew:${c.id}">${ic('users')} Zaproś całą ekipę${crews.length > 1 || myCrews().length > 1 ? ` „${esc(c.name)}”` : ''} (${c.left.length})</button>`).join('')}</div>` : ''}
     <label>Link do przejazdu<div class="row"><input id="inv-link" readonly value="${esc(link)}"><button type="button" class="btn sm" id="inv-copy">Kopiuj</button></div></label>
     <div class="row wrap" style="margin:10px 0 4px">
       <button type="button" class="btn sm primary" id="inv-share">${ic('share-2')} Udostępnij…</button>
@@ -455,7 +457,7 @@ export async function openInvite(ride) {
       <a class="btn sm" href="mailto:?subject=${encodeURIComponent('Zaproszenie: ' + ride.title)}&body=${encodeURIComponent(text + '\n' + link)}">E-mail</a>
     </div>
     <p class="small muted">Kto nie ma jeszcze konta, założy je z linku – po zatwierdzeniu przez admina od razu trafi do tego przejazdu.</p>
-    ${others.length ? `<div class="section-title" style="margin-top:12px">${ic('users')} Zaproś z aplikacji</div>${crewFree.length ? `<button type="button" class="btn block" id="inv-crew">${ic('users')} Zaznacz moją ekipę (${crewFree.length})</button>` : ''}
+    ${others.length ? `<div class="section-title" style="margin-top:12px">${ic('users')} Zaproś z aplikacji</div>
       <div class="inv-list">${others.map((u) => `<label class="inv-user ${invited.includes(u.id) ? 'done' : ''}">
         ${avatarHtml(u.display_name, u.id, u.avatar, 34)}<span><b>${esc(u.display_name)}</b>${u.bike ? `<small>${esc(u.bike)}</small>` : ''}</span>
         ${invited.includes(u.id) ? '<span class="tag">zaproszony</span>' : `<input type="checkbox" data-u="${u.id}">`}</label>`).join('')}</div>` : ''}
@@ -470,15 +472,15 @@ export async function openInvite(ride) {
         if (navigator.share) { try { await navigator.share({ title: ride.title, text, url: link }); } catch { /* anulowano */ } }
         else { try { await navigator.clipboard.writeText(text + ' ' + link); toast('Skopiowano zaproszenie – wklej je znajomym'); } catch { /* brak */ } }
       });
-      $('#inv-crew', body)?.addEventListener('click', () => $$('[data-u]', body).forEach((c) => { if (crew.has(c.dataset.u) && !c.checked) c.click(); }));
       $$('[data-u]', body).forEach((c) => c.addEventListener('change', () => {
         if (c.checked) picked.add(c.dataset.u); else picked.delete(c.dataset.u);
         const b = $('#inv-send', body); if (b) { b.disabled = !picked.size; b.textContent = picked.size ? `Wyślij zaproszenia (${picked.size})` : 'Wyślij zaproszenia'; }
       }));
     },
   });
-  if (res === 'send' && picked.size) {
-    try { await api.inviteUsers(ride.id, [...picked], uid); toast(`Wysłano ${picked.size} ${picked.size === 1 ? 'zaproszenie' : 'zaproszenia'} 📨`); }
+  if (res?.startsWith('crew:')) { picked.clear(); crews.find((c) => c.id === res.slice(5)).left.forEach((i) => picked.add(i)); }
+  if (res && picked.size) {
+    try { await api.inviteUsers(ride.id, [...picked], uid); toast(res === 'send' ? `Wysłano ${picked.size} ${picked.size === 1 ? 'zaproszenie' : picked.size < 5 ? 'zaproszenia' : 'zaproszeń'} 📨` : 'Cała ekipa dostała zaproszenie 📨'); }
     catch (e) { toast(errMsg(e), true); }
   }
 }
@@ -686,4 +688,5 @@ export async function newRide() {
     </div>`);
   if (w === 'plan' || w === 'routes') R.ctx.goView(w);
   if (w === 'import') openImport({ ride: true, title: 'Trasa na przejazd' });
+  return w;
 }

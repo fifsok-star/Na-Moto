@@ -12,6 +12,7 @@ import * as api from './supa.js';
 import * as settings from './settings.js';
 import { REQ } from './intercom.js';
 import { startNav } from './nav.js';
+import { myCrews, hasCrew, proposePlan, linkPlan } from './crew.js';
 import { drawTrace, traceOf, legend, shareCard } from './trace.js';
 import { mountMemories, flyPhotos } from './memories.js';
 import { rideWeather, weatherHtml, elevation, elevationHtml, bindElevation } from './weather.js';
@@ -487,7 +488,7 @@ function renderSheet() {
     </div>
     ${P.editRide ? `<div class="cta"><button class="btn" id="edit-cancel">Anuluj edycję</button>
       <button class="btn primary" id="edit-submit">${P.editRide.organizer ? 'Zapisz trasę' : 'Zaproponuj zmianę'}</button></div>`
-    : `<button class="btn primary block" id="make-ride">${ic('motorbike')} Utwórz wspólny przejazd</button>`}
+    : `<button class="btn primary block" id="make-ride">${ic('motorbike')} Utwórz wspólny przejazd</button>${hasCrew() ? `<button class="btn block" id="propose-crew" style="margin-top:8px">${ic('users')} Zaproponuj ekipie</button>` : ''}`}
     <div class="tiles">
       <a target="_blank" rel="noopener" id="ex-google">${ic('map')}<span>Google</span></a>
       <a target="_blank" rel="noopener" id="ex-mapy">${ic('map-pinned')}<span>Mapy.com</span></a>
@@ -521,6 +522,7 @@ function renderSheet() {
   });
   $('#save-route')?.addEventListener('click', () => saveCurrent(true));
   $('#make-ride')?.addEventListener('click', makeRide);
+  $('#propose-crew')?.addEventListener('click', async () => { const r = await saveCurrent(false); if (r) proposePlan(r); });
   $('#edit-submit')?.addEventListener('click', submitEdit);
   $('#ex-img').addEventListener('click', async () => {
     const b = $('#ex-img'); b.disabled = true;
@@ -903,9 +905,21 @@ function nextSaturday() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00`;
 }
 
+const localInput = (iso) => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); };
+/** Przejazd z propozycji ekipy: z trasą od razu formularz, bez trasy dopiero po jej wybraniu */
+export async function rideFromPlan(plan) {
+  P.crewPlan = plan;
+  if (plan?.route_id && await showRouteById(plan.route_id)) makeRide();
+}
+export async function showRouteById(id) {
+  try { const rec = await api.getRoute(id); P.ctx.goView('plan'); showSavedRoute(rec); return true; }
+  catch { toast('Ta trasa nie jest już dostępna', true); return false; }
+}
+
 async function makeRide() {
+  const plan = P.crewPlan, crews = myCrews();
   const r = P.results[P.sel];
-  const s = r.stops[0];
+  const s = r.stops[0] || { isMe: true };
   let meet = { name: s.isMe ? 'Start trasy' : s.name, lat: r.coords[0][1], lon: r.coords[0][0] };
   if (s.isMe) reverse(meet.lon, meet.lat).then((l) => { meet.name = l.name; const i = $('#meet-name'); if (i && i.value === 'Start trasy') i.value = l.name; });
 
@@ -913,18 +927,20 @@ async function makeRide() {
     <form class="stack" id="ride-form">
       <div class="vis-label">Kto może zobaczyć i dołączyć?</div>
       <div class="vis-cards">
-        <label class="vis-card public"><input type="radio" name="vis" value="public" checked>
+        <label class="vis-card public"><input type="radio" name="vis" value="public" ${plan ? '' : 'checked'}>
           <span class="vc-ic">${ic('globe')}</span><b>Publiczny</b><small>Widzą wszyscy w aplikacji</small></label>
-        <label class="vis-card private"><input type="radio" name="vis" value="link">
+        <label class="vis-card private"><input type="radio" name="vis" value="link" ${plan ? 'checked' : ''}>
           <span class="vc-ic">${ic('lock')}</span><b>Prywatny</b><small>Tylko z linkiem lub zaproszeniem</small></label>
       </div>
-      <label>Nazwa przejazdu<input name="title" required maxlength="120" value="${esc(routeName())}"></label>
+      ${crews.length ? `<div class="vis-label">${ic('users')} Zaproś od razu całą ekipę</div>${crews.map((c) => `<label class="crew-all"><input type="checkbox" name="crew" value="${c.id}" ${plan?.crew_id === c.id ? 'checked' : ''}><span><b>${esc(c.name)}</b><small>${c.ids.length} ${c.ids.length === 1 ? 'osoba' : c.ids.length < 5 ? 'osoby' : 'osób'}</small></span></label>`).join('')}` : ''}
+      ${plan ? `<label class="crew-all"><input type="checkbox" name="plan" value="1" checked><span><b>Połącz z propozycją</b><small>${esc(plan.title)}</small></span></label>` : ''}
+      <label>Nazwa przejazdu<input name="title" required maxlength="120" value="${esc(plan?.title || routeName())}"></label>
       <label>Miejsce zbiórki
         <div class="place-field" id="meet-field"><span class="dot start"></span><input id="meet-name" value="${esc(meet.name)}" required></div>
       </label>
       <p class="small muted" style="margin:-6px 0 0">Domyślnie start trasy. Wpisz inne miejsce, żeby je zmienić (np. stacja paliw).</p>
-      <label>Data i godzina wyjazdu<input type="datetime-local" name="depart" required value="${nextSaturday()}"></label>
-      <label>Opis (tempo, przerwy, co zabrać)<textarea name="desc" maxlength="2000" placeholder="np. Spokojne tempo, przerwa na kawę w połowie"></textarea></label>
+      <label>Data i godzina wyjazdu<input type="datetime-local" name="depart" required value="${plan?.start_at ? localInput(plan.start_at) : nextSaturday()}"></label>
+      <label>Opis (tempo, przerwy, co zabrać)<textarea name="desc" maxlength="2000" placeholder="np. Spokojne tempo, przerwa na kawę w połowie">${esc(plan?.note || '')}</textarea></label>
       <label>Limit osób (puste = bez limitu)<input type="number" name="max" min="2" max="100" inputmode="numeric"></label>
       <div class="vis-label">${ic('headphones')} Interkom na tym przejeździe</div>
       <div class="pill-radio">${Object.entries(REQ).map(([k, v], i) => `<label class="${v.cls}"><input type="radio" name="ic" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v.icon} ${v.label}</span></label>`).join('')}</div>
@@ -957,7 +973,7 @@ async function makeRide() {
       });
     },
   });
-  if (res !== 'ok') return;
+  if (res !== 'ok') { P.crewPlan = null; return; }
   const f = $('#ride-form');
   // dane formularza czytamy zanim modal zniknie z DOM (modal tylko się ukrywa)
   const fd = new FormData(f);
@@ -981,9 +997,15 @@ async function makeRide() {
       cardo_link: /^https:\/\//i.test((fd.get('cardo') || '').trim()) ? fd.get('cardo').trim() : null,
       intercom_note: (fd.get('icnote') || '').toString().trim() || null,
     });
-    toast(ride.visibility === 'link' ? '🔒 Prywatny przejazd gotowy – zaproś znajomych' : 'Przejazd opublikowany – chat gotowy!');
+    P.crewPlan = null;
+    const people = [...new Set(crews.filter((c) => fd.getAll('crew').includes(c.id)).flatMap((c) => c.ids))];
+    let invited = false, fail = null;
+    try { if (people.length) { await api.inviteUsers(ride.id, people, P.ctx.user.id); invited = true; } } catch (e) { fail = e; }
+    try { if (plan && fd.get('plan')) await linkPlan(plan.id, ride.id); } catch (e) { fail ||= e; }
+    if (fail) toast(`Przejazd jest gotowy, ale nie wszystko się udało: ${errMsg(fail)}`, true, 6000);
+    else toast(invited ? 'Przejazd gotowy, cała ekipa dostała zaproszenie' : ride.visibility === 'link' ? '🔒 Prywatny przejazd gotowy – zaproś znajomych' : 'Przejazd opublikowany – chat gotowy!');
     await P.ctx.openRide(ride.id, 'chat');
-    if (ride.visibility === 'link') P.ctx.openInvite(ride.id);
+    if (ride.visibility === 'link' && !invited) P.ctx.openInvite(ride.id);
   } catch (e) { toast(errMsg(e), true); }
 }
 
@@ -1006,7 +1028,7 @@ export function showSavedRoute(rec) {
   r.wayPoints = r.input.map((c) => nearestIndex(coords, c));
   P.results = [r];
   P.sel = 0;
-  P.saved = rec;
+  P.saved = !rec.owner || rec.owner === P.ctx.user.id ? rec : null; // cudzą trasę zapisujemy jako własną kopię
   P.addedPois = (rec.pois || []).slice();
   $('#planner').classList.add('collapsed');
   drawResults(true);

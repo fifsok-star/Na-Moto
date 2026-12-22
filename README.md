@@ -143,3 +143,5 @@ Flagi na kufrze: [country-flag-icons](https://gitlab.com/catamphetamine/country-
 Zakładka **Ekipa** na dolnym pasku. Na telefonie zarządzanie kontami (admin) jest w **Ustawieniach → Konta użytkowników**, na komputerze zostaje w menu z boku.
 
 W **SQL Editor** uruchom `supabase/migrations/014_moja_ekipa.sql`, a w **Edge Functions → notify** podmień kod na aktualny i kliknij **Deploy** (powiadomienia o zaproszeniach i czacie ekipy).
+
+Propozycje wypadów (głosowanie i przejazd dla całej ekipy) włącza `supabase/migrations/015_propozycje_ekipy.sql`.

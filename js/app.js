@@ -8,7 +8,7 @@ import { initCrew, showCrew, openCrew, closeCrewChat } from './crew.js';
 import { initSos, openSos } from './sos.js';
 import { initMemories, forgetFiles } from './memories.js';
 import * as api from './supa.js';
-import { initPlanner, invalidate, showSavedRoute, editRideRoute } from './planner.js';
+import { initPlanner, invalidate, showSavedRoute, editRideRoute, rideFromPlan, showRouteById } from './planner.js';
 import { initRides, loadRides, openRide, openInviteById, closeRide, askConfirm } from './rides.js';
 import { initSettings, refreshPush, refreshLocation } from './settings.js';
 import { initFeed, refresh as refreshFeed } from './feed.js';
@@ -216,7 +216,7 @@ function startApp() {
   $('#app').hidden = false;
   if (S.started) return;
   S.started = true;
-  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), openCrew: (id, tab) => openCrew(id, tab), openGarage: (id) => { go.vehicle = id; go('garage'); go.vehicle = null; }, askConfirm: (id) => askConfirm(id),
+  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), rideFromPlan: (p) => rideFromPlan(p), showRoute: (id) => showRouteById(id), openCrew: (id, tab) => openCrew(id, tab), openGarage: (id) => { go.vehicle = id; go('garage'); go.vehicle = null; }, askConfirm: (id) => askConfirm(id),
     editRoute: (ride, isOrg) => { go('plan'); editRideRoute(ride, isOrg); } };
   initSettings(ctx);
   initPlanner(ctx);
@@ -279,6 +279,20 @@ function handleHash() {
   } else if (/crew=[0-9a-f-]{36}/.test(h)) { openCrew(h.match(/crew=([0-9a-f-]{36})/)[1], /tab=chat/.test(h) ? 'chat' : ''); history.replaceState(null, '', location.pathname); }
   else if (h === '#sos') { openSos(); history.replaceState(null, '', location.pathname); }
   else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
+}
+
+// klawiatura na telefonie: czat zajmuje tylko widoczną część ekranu
+if (window.visualViewport) {
+  const vv = window.visualViewport, root = document.documentElement;
+  const fit = () => {
+    const chat = !$('#crew-chat').hidden || (!$('#ride').hidden && !$('#ride-chat').hidden);
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '') && !!document.activeElement.closest('.chat');
+    const open = chat && typing && matchMedia('(pointer: coarse)').matches && screen.height - vv.height * vv.scale > 200;
+    root.classList.toggle('kb-open', open);
+    if (open) { const old = root.style.getPropertyValue('--vv-h'); root.style.setProperty('--vv-top', `${vv.offsetTop}px`); root.style.setProperty('--vv-h', `${vv.height}px`); if (old !== `${vv.height}px`) $$('#cc-msgs, #chat-msgs').forEach((b) => { b.scrollTop = b.scrollHeight; }); }
+  };
+  ['resize', 'scroll'].forEach((e) => vv.addEventListener(e, fit));
+  document.addEventListener('focusin', () => setTimeout(fit, 60)); document.addEventListener('focusout', () => setTimeout(fit, 60));
 }
 
 function go(view) {

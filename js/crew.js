@@ -5,10 +5,12 @@ import { avatarHtml } from './avatars.js';
 import { mascotSays } from './mascot.js';
 import { showRider } from './stickers.js';
 import { rankLine } from './ranks.js';
-import { linkify } from './rides.js';
-import { sb } from './supa.js';
+import { linkify, newRide } from './rides.js';
+import { sb, myRoutes, routeShapes } from './supa.js';
+import { traceSvg } from './trace.js';
+import { fmtKm, fmtTime } from './geo.js';
 
-const C = { ctx: null, list: [], last: {}, cur: null, open: null, names: {}, avatars: {}, missing: false, loaded: false, timer: null, shown: new Set(), day: '' };
+const C = { plans: [], noPlans: false, ctx: null, list: [], last: {}, cur: null, open: null, names: {}, avatars: {}, missing: false, loaded: false, timer: null, shown: new Set(), day: '' };
 const uid = () => C.ctx.user.id;
 const missing = (e) => /schema cache|does not exist|PGRST20|42P01/i.test(`${e?.code || ''} ${e?.message || ''}`);
 const seenKey = () => `nm_crewseen_${uid()}`;
@@ -21,12 +23,21 @@ const unread = (c) => (C.last[c.id] || []).filter((m) => m.user_id !== uid() && 
 /** Osoby z moich ekip (do zapraszania na przejazd) */
 export const crewIds = () => new Set(joined().flatMap((c) => c.members.filter((m) => m.joined_at && m.user_id !== uid()).map((m) => m.user_id)));
 
+/** Moje ekipy z innymi osobami: [{ id, name, ids }] (do zaproszenia całej ekipy naraz) */
+export const myCrews = () => joined().map((c) => ({ id: c.id, name: c.name, ids: c.members.filter((m) => m.joined_at && m.user_id !== uid()).map((m) => m.user_id) })).filter((c) => c.ids.length);
+export const hasCrew = () => joined().length > 0 && !C.noPlans;
+
 export function initCrew(ctx) {
   C.ctx = ctx;
   let t; const soon = () => { clearTimeout(t); t = setTimeout(load, 250); };
   sb.channel('crew-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_members' }, soon)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'crew_messages' }, soon)
+    .subscribe();
+  // osobny kanał: gdyby plik 015 nie był uruchomiony, czat dalej działa na żywo
+  sb.channel('crew-plans-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_plans' }, soon)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'crew_plan_votes' }, soon)
     .subscribe();
   load();
   setInterval(load, 45000);
@@ -51,6 +62,11 @@ async function load() {
       if (r.error) throw r.error;
       r.data.forEach((m) => (last[m.crew_id] ||= []).push(m));
     }
+    if (ids.length) {
+      const r = await sb.from('crew_plans').select('id, crew_id, user_id, title, note, start_at, route_id, ride_id, created_at, route:routes(name, distance_m, duration_s, winkle, kind), votes:crew_plan_votes(user_id, vote)').in('crew_id', ids).order('created_at', { ascending: false }).limit(60);
+      if (r.error && !missing(r.error)) throw r.error;
+      C.noPlans = !!r.error; C.plans = r.data || [];
+    } else C.plans = [];
     C.last = last; C.loaded = true;
     if (!joined().some((c) => c.id === C.cur)) C.cur = joined()[0]?.id || null;
     // wiadomości do otwartego czatu
@@ -87,17 +103,18 @@ function render() {
     ${c ? `<section class="card crew-card"><div class="crew-head"><h3>${esc(c.name)}</h3><button class="icon-btn" data-a="menu" aria-label="Ustawienia ekipy">${ic('settings-2')}</button></div>
       <button class="crew-chat-btn" data-a="chat"><span class="live-ic">${ic('message-circle')}</span><span class="cc-tx"><b>Czat ekipy</b><small>${msg ? `${msg.user_id === uid() ? 'Ty' : esc(C.names[msg.user_id] || '?')}: ${esc(msg.body.slice(0, 80))}` : 'Napisz pierwszą wiadomość'}</small></span>${n ? `<i class="badge">${n}</i>` : ic('chevron-right')}</button>
       <div class="people">${[...c.members].sort((a, b) => (b.user_id === c.owner) - (a.user_id === c.owner) || !!b.joined_at - !!a.joined_at).map((m) => person(m, c)).join('')}</div>
-      <button class="btn block primary" data-a="add">${ic('plus')} Dodaj znajomego</button></section>`
+      <button class="btn block" data-a="add">${ic('plus')} Dodaj znajomego</button></section>${plansHtml(c)}`
       : `<div class="empty">${mascotSays('Zbierz swoją ekipę! Jeden czat na wszystkie wypady.', { mood: 'wink', cls: 'center' })}<p>Znajdź znajomych po ksywce i dodaj ich do ekipy.</p><button class="btn primary" data-a="add">${ic('search')} Znajdź znajomych</button></div>`}
     ${c ? `<button class="link center" data-a="new">Załóż kolejną ekipę</button>` : ''}`;
   $$('[data-yes]', box).forEach((b) => b.addEventListener('click', () => answer(b, b.dataset.yes, true)));
   $$('[data-no]', box).forEach((b) => b.addEventListener('click', () => answer(b, b.dataset.no, false)));
   $$('[data-c]', box).forEach((b) => b.addEventListener('click', () => { C.cur = b.dataset.c; render(); }));
   $$('[data-u]', box).forEach((b) => b.addEventListener('click', () => { const m = c.members.find((x) => x.user_id === b.dataset.u); showRider(m.user_id, m.profile || {}); }));
-  $$('[data-a]', box).forEach((b) => b.addEventListener('click', () => ({ chat: () => openCrewChat(c.id), add: () => addFriends(c), menu: () => menu(c), new: newCrew }[b.dataset.a]())));
+  if (c) bindPlans(box, c);
+  $$('[data-a]', box).forEach((b) => b.addEventListener('click', () => ({ chat: () => openCrewChat(c.id), add: () => addFriends(c), plan: () => proposePlan(null, c.id), menu: () => menu(c), new: newCrew }[b.dataset.a]())));
 }
 const check = ({ data, error }) => { if (error) throw error; return data; };
-async function tryIt(fn, ok) { try { await fn(); if (ok) toast(ok); } catch (e) { toast(missing(e) ? 'Ekipa nie jest jeszcze włączona: admin musi uruchomić w Supabase plik 014.' : errMsg(e), true, 5000); } await load(); }
+async function tryIt(fn, ok) { try { await fn(); if (ok) toast(ok); } catch (e) { toast(missing(e) ? 'Ta część ekipy nie jest jeszcze włączona: admin musi uruchomić w Supabase pliki 014 i 015.' : errMsg(e), true, 5000); } await load(); }
 
 const answer = (b, id, yes) => { b.disabled = true; return tryIt(async () => {
   check(yes ? await sb.from('crew_members').update({ joined_at: new Date().toISOString() }).eq('crew_id', id).eq('user_id', uid()) : await sb.from('crew_members').delete().eq('crew_id', id).eq('user_id', uid()));
@@ -122,6 +139,85 @@ async function menu(c) {
   if (r === 'del') { if (await confirmBox(`Usunąć ekipę ${c.name}?`, 'Zniknie dla wszystkich razem z czatem. Tego nie da się cofnąć.', 'Usuń', true)) tryIt(async () => check(await sb.from('crews').delete().eq('id', c.id)), 'Ekipa usunięta'); return; }
   const id = r === 'leave' ? uid() : r.slice(3);
   if (await confirmBox(r === 'leave' ? `Opuścić ekipę ${c.name}?` : `Usunąć z ekipy: ${C.names[id]}?`, 'Dostęp do czatu zniknie. Można zaprosić ponownie.', r === 'leave' ? 'Opuść' : 'Usuń', true)) tryIt(async () => check(await sb.from('crew_members').delete().eq('crew_id', c.id).eq('user_id', id)), r === 'leave' ? 'Opuściłeś ekipę' : 'Usunięto z ekipy');
+}
+
+// ---------------- Propozycje wypadów ----------------
+const VOTES = [['yes', 'Jadę', /*ic*/'check'], ['maybe', 'Może', /*ic*/'circle-help'], ['no', 'Nie tym razem', /*ic*/'x']];
+const whenTxt = (t) => new Date(t).toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const livePlans = (c) => C.plans.filter((p) => p.crew_id === c.id && (p.start_at ? new Date(p.start_at) > Date.now() - 12 * 3600e3 : new Date(p.created_at) > Date.now() - 60 * 864e5));
+
+function plansHtml(c) {
+  if (C.noPlans) return C.ctx.profile.is_admin ? '<div class="notice" style="margin-top:12px">Propozycje wypadów czekają na włączenie: uruchom w Supabase plik 015_propozycje_ekipy.sql.</div>' : '';
+  const here = new Set(c.members.filter((m) => m.joined_at).map((m) => m.user_id));
+  const card = (p) => {
+    const votes = p.votes.filter((v) => here.has(v.user_id)), mine = votes.find((v) => v.user_id === uid())?.vote, yes = votes.filter((v) => v.vote === 'yes');
+    return `<article class="card plan-card" data-plan="${p.id}">
+      <div class="plan-top">${p.route ? `<button type="button" class="plan-trace" data-p="route" data-rid="${p.route_id}" aria-label="Pokaż trasę na mapie"></button>` : ''}<div class="plan-tx"><h3>${esc(p.title)}</h3>
+        <div class="plan-when">${ic('calendar')} ${p.start_at ? esc(whenTxt(p.start_at)) : 'Termin do ustalenia'}</div>
+        <small class="muted">${p.route ? `${fmtKm(p.route.distance_m)}, ${fmtTime(p.route.duration_s)}` : 'Trasa do ustalenia'} · ${p.user_id === uid() ? 'Twoja propozycja' : `proponuje ${esc(C.names[p.user_id] || 'ktoś z ekipy')}`}</small></div>
+        ${p.user_id === uid() || c.owner === uid() ? `<button type="button" class="icon-btn" data-p="del" aria-label="Usuń propozycję">${ic('trash-2')}</button>` : ''}</div>
+      ${p.note ? `<p class="plan-note">${linkify(esc(p.note))}</p>` : ''}
+      ${p.ride_id ? '' : `<div class="plan-votes" role="group" aria-label="Czy jedziesz?">${VOTES.map(([k, l, i]) => { const n = votes.filter((v) => v.vote === k).length; return `<button type="button" data-v="${k}" class="${k} ${mine === k ? 'on' : ''}" aria-pressed="${mine === k}">${ic(i)}<span>${l}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>`}
+      ${yes.length && !p.ride_id ? `<div class="plan-who"><span class="plan-av">${yes.slice(0, 6).map((v) => avatarHtml(C.names[v.user_id], v.user_id, C.avatars[v.user_id], 28)).join('')}</span><small>${esc(yes.map((v) => (v.user_id === uid() ? 'Ty' : C.names[v.user_id])).join(', '))}</small></div>` : ''}
+      ${p.ride_id ? `<button type="button" class="btn block primary" data-p="open">${ic('motorbike')} Zobacz przejazd</button>`
+        : `<button type="button" class="btn block primary" data-p="ride">${ic('motorbike')} Utwórz przejazd dla ekipy</button>`}</article>`;
+  };
+  const list = livePlans(c).sort((a, b) => !!a.ride_id - !!b.ride_id);
+  return `<div class="section-title plan-title"><span>Propozycje wypadów</span></div>
+    ${list.map(card).join('') || '<p class="muted small">Rzuć pomysł na trasę albo termin. Ekipa zaznaczy, kto jedzie, a potem jednym kliknięciem zrobicie z tego przejazd.</p>'}
+    <button type="button" class="btn block ${list.length ? '' : 'primary'}" data-a="plan">${ic('plus')} Zaproponuj wypad</button>`;
+}
+
+function bindPlans(box, c) {
+  const traces = $$('[data-rid]', box);
+  if (traces.length) routeShapes(traces.map((t) => t.dataset.rid)).then((m) => traces.forEach((t) => { const g = m.get(t.dataset.rid); if (g) t.innerHTML = traceSvg(g, { w: 84, h: 84, pad: 10 }); })).catch(() => {});
+  $$('[data-plan]', box).forEach((el) => {
+    const p = C.plans.find((x) => x.id === el.dataset.plan);
+    $$('[data-v]', el).forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.v, old = p.votes.find((x) => x.user_id === uid());
+      if (old?.vote === v) return;
+      if (old) old.vote = v; else p.votes.push({ user_id: uid(), vote: v });
+      render();
+      tryIt(async () => check(await sb.from('crew_plan_votes').upsert({ plan_id: p.id, user_id: uid(), vote: v }, { onConflict: 'plan_id,user_id' })));
+    }));
+    $$('[data-p]', el).forEach((b) => b.addEventListener('click', () => ({
+      route: () => C.ctx.showRoute(p.route_id),
+      open: () => C.ctx.openRide(p.ride_id),
+      ride: async () => { C.ctx.rideFromPlan(p); if (!p.route_id && !(await newRide())) C.ctx.rideFromPlan(null); },
+      del: async () => { if (await confirmBox(`Usunąć propozycję „${p.title}”?`, p.ride_id ? 'Utworzony przejazd zostanie.' : 'Zniknie razem z głosami ekipy.', 'Usuń', true)) tryIt(async () => check(await sb.from('crew_plans').delete().eq('id', p.id)), 'Propozycja usunięta'); },
+    }[b.dataset.p]())));
+  });
+}
+
+/** Nowa propozycja; route = zapisana trasa z planera (opcjonalnie) */
+export async function proposePlan(route, crewId) {
+  const crews = joined(); if (!crews.length) return;
+  let routes = route ? [route] : [];
+  if (!route) { try { routes = await myRoutes(uid()); } catch { /* lista tras opcjonalna */ } }
+  let f = null;
+  const res = await modal(`<h3>${ic('sparkles')} Zaproponuj wypad</h3><form class="stack" id="plan-form">
+      ${crews.length > 1 ? `<label>Ekipa<select name="crew">${crews.map((c) => `<option value="${c.id}" ${c.id === (crewId || C.cur) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : ''}
+      <label>Dokąd lub co robimy?<input name="title" maxlength="120" required placeholder="np. Kawa w Zakopanem" value="${esc(route?.name || '')}"></label>
+      <label>Trasa<select name="route">${route ? '' : '<option value="">Ustalimy później</option>'}${routes.map((r) => `<option value="${r.id}" data-n="${esc(r.name)}">${esc(r.name)} (${fmtKm(r.distance_m)})</option>`).join('')}</select></label>
+      ${route || routes.length ? '' : '<p class="small muted" style="margin:-6px 0 0">Nie masz jeszcze zapisanych tras. Zrobisz je w „Planuj”.</p>'}
+      <label>Kiedy? (może zostać puste)<input type="datetime-local" name="when"></label>
+      <label>Notatka (opcjonalnie)<textarea name="note" maxlength="500" placeholder="np. Wyjazd rano, obiad po drodze"></textarea></label>
+    </form><div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" type="button" id="plan-ok">Zaproponuj</button></div>`, { onOpen: (b, close) => {
+    const form = $('#plan-form', b);
+    form.elements.route.addEventListener('change', (e) => { const n = e.target.selectedOptions[0]?.dataset.n; if (n && !form.elements.title.value.trim()) form.elements.title.value = n; });
+    const ok = () => { if (!form.elements.title.value.trim()) form.elements.title.value = ''; if (!form.reportValidity()) return; f = new FormData(form); close('ok'); };
+    $('#plan-ok', b).addEventListener('click', ok); form.addEventListener('submit', (e) => { e.preventDefault(); ok(); });
+  } });
+  if (res !== 'ok' || !f) return;
+  const crew = f.get('crew') || (crews.length === 1 ? crews[0].id : crewId || C.cur);
+  await tryIt(async () => {
+    check(await sb.from('crew_plans').insert({ crew_id: crew, title: f.get('title').trim(), note: f.get('note').trim() || null, start_at: f.get('when') ? new Date(f.get('when')).toISOString() : null, route_id: f.get('route') || null }));
+    C.cur = crew; C.ctx.goView('crew');
+  }, 'Propozycja wysłana do ekipy');
+}
+/** Po utworzeniu przejazdu z propozycji */
+export async function linkPlan(planId, rideId) {
+  check(await sb.from('crew_plans').update({ ride_id: rideId }).eq('id', planId)); load();
 }
 
 // ---------------- Szukanie po ksywce ----------------
