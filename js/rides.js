@@ -6,7 +6,7 @@ import { avatarHtml } from './avatars.js';
 import { REQ, intercomText, compatibility } from './intercom.js';
 import { startNav } from './nav.js';
 import { shapingPoints } from './geo.js';
-import { meetScene, tickCountdowns, mascotSays, mascotSvg, bikeStyle } from './mascot.js';
+import { meetScene, fitScene, tickCountdowns, mascotSays, mascotSvg, bikeStyle } from './mascot.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, guardMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
@@ -16,7 +16,7 @@ import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
 import { openFlyover, stopFlyover } from './flyover.js';
-import { rideWeather, weatherHtml } from './weather.js';
+import { rideWeather, weatherHtml, elevation, elevationHtml, bindElevation } from './weather.js';
 import { watchRide, unwatch, liveCard, startSharing, stopSharing, isSharing, crew, onCrew, crewLayer } from './live.js';
 
 const R = { ctx: null, ride: null, unsub: null, map: null, names: {}, avatars: {}, unread: 0, tab: 'info' };
@@ -139,7 +139,7 @@ function renderRide() {
     ${confirmPanel(r, member, organizer)}
     ${!member ? `<button class="btn primary block big" id="ride-join" ${full ? 'disabled' : ''}>${full ? 'Brak wolnych miejsc' : `${ic('motorbike')} Dołączam!`}</button>` : ''}
     <div id="ride-map"></div>
-    ${route ? legend() : ''}
+    ${route ? `${legend()}<div id="ride-elev"><div class="sk" style="height:150px"></div></div>` : ''}
     ${member ? liveCard(r) : ''}
     ${route ? `<div class="cta"><button class="btn nav-btn" id="nav-ride">${ic('navigation')} Nawiguj</button>
       <button class="btn" id="ride-fly">${ic('play')} Podgląd jazdy</button></div>
@@ -185,6 +185,8 @@ function renderRide() {
       ${organizer || R.ctx.profile.is_admin ? '<button class="btn ghost danger" id="ride-delete">Usuń przejazd</button>' : ''}
     </div>`;
 
+  fitScene($('#ride-info'));
+
   // Mapa
   propLayer = null;
   R.offCrew?.(); R.offCrew = null;
@@ -206,6 +208,7 @@ function renderRide() {
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   if (route) {
+    loadRideElevation(r.id, route, R.map);
     rideWeather(route.geometry, route.duration_s, r.depart_at).then((w) => { const b = $('#ride-wx'); if (b && R.ride?.id === r.id) { b.innerHTML = weatherHtml(w); if (w.state === 'past') b.previousElementSibling.remove(); } })
       .catch(() => { const b = $('#ride-wx'); if (b) b.innerHTML = '<p class="small muted">Prognoza jest chwilowo niedostępna.</p>'; });
     $('#ride-fly').addEventListener('click', () => openFlyover(route.geometry, { title: r.title, color: bikeStyle(R.ctx.profile).color,
@@ -269,6 +272,24 @@ function renderRide() {
   });
 
   setupChat();
+}
+
+// Wysokości i przewyższenia; przesuwanie po wykresie pokazuje miejsce na mapie
+async function loadRideElevation(id, route, map) {
+  const box = $('#ride-elev');
+  try {
+    const el = await elevation(route.geometry);
+    if (!box?.isConnected || R.ride?.id !== id) return;
+    box.innerHTML = elevationHtml(el, route.geometry, route.distance_m);
+    const pts = traceOf(route.geometry).pts;
+    let dot = null;
+    bindElevation(box, el, (f) => {
+      if (f == null || R.map !== map) { dot?.remove(); dot = null; return; }
+      const c = pts[Math.round(f * (pts.length - 1))];
+      if (dot) dot.setLatLng([c[1], c[0]]);
+      else dot = L.circleMarker([c[1], c[0]], { radius: 9, color: '#0B0C0F', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(map);
+    });
+  } catch { box?.remove(); }
 }
 
 // ---------------- Ekipa na żywo ----------------

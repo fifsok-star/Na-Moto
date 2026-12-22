@@ -83,18 +83,27 @@ export async function elevation(coords) {
   return d.elevation;
 }
 
+/** Suma podjazdów i zjazdów; wahania poniżej 10 m pomijamy, bo to szum danych o terenie */
+export function climb(el) {
+  let up = 0, down = 0, ref = el[0];
+  for (const e of el) if (Math.abs(e - ref) >= 10) { if (e > ref) up += e - ref; else down += ref - e; ref = e; }
+  return { up: Math.round(up / 10) * 10, down: Math.round(down / 10) * 10 };
+}
+
 export function elevationHtml(el, coords, distance) {
   const W = 400, H = 96, base = 78;
   const lo = Math.min(...el), hi = Math.max(...el);
   const span = Math.max(80, hi - lo);
   const xy = el.map((e, i) => [(i * W) / (el.length - 1), base - 6 - ((e - lo) / span) * 62]);
+  const c = climb(el);
   const top = xy.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' L');
   const t = traceOf(coords), n = t.level.length - 1;
   const strip = runs(t.level).map((r) => `<rect x="${((r.from / n) * W).toFixed(1)}" y="84" width="${(((r.to - r.from + 1) / n) * W + 0.5).toFixed(1)}" height="7" fill="${LEVELS[r.level].color}"/>`).join('');
   return `<div class="elev" data-km="${distance / 1000}">
     <div class="elev-head"><b>${Math.round(hi)} m</b><span class="small muted">najwyższy punkt</span><span class="elev-read small" id="elev-read">przesuń po wykresie</span></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="M${top} L${W},${base} L0,${base} Z" class="el-fill"/><path d="M${top}" class="el-line"/>${strip}
-    <line class="el-cur" x1="-9" x2="-9" y1="4" y2="92"/></svg></div>`;
+    <line class="el-cur" x1="-9" x2="-9" y1="4" y2="92"/></svg>
+    <div class="elev-sum"><span>${ic('trending-up')} <b>${c.up} m</b> w górę</span><span>${ic('trending-down')} <b>${c.down} m</b> w dół</span><span class="muted">najniżej ${Math.round(lo)} m</span></div></div>`;
 }
 
 /** Przesuwanie po profilu → punkt na mapie. onMove(ułamek trasy lub null) */

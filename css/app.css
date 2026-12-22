@@ -628,8 +628,8 @@ label.vis-card.private:has(input:checked)::after { background: var(--priv); }
 .empty .mascot-says { justify-content: center; margin-bottom: 8px; }
 
 /* ---------- scena zbiórki ---------- */
-.meet-scene { position: relative; height: 290px; border-radius: 28px; overflow: hidden; margin-bottom: 14px; background: #2b3a2e; }
-.sc-sat { position: absolute; inset: 0; overflow: hidden; }
+.meet-scene { position: relative; --h0: 290px; --extra: 0px; height: calc(var(--h0) + var(--extra)); border-radius: 28px; overflow: hidden; margin-bottom: 14px; background: #2b3a2e; }
+.sc-sat { position: absolute; inset: calc(-1 * var(--extra)) 0 0; overflow: hidden; }
 .sc-sat img { position: absolute; width: 256px; height: 256px; filter: saturate(.85) brightness(.82); }
 .sc-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #0E101499 0%, #0E101422 35%, #0E101400 55%, #0E1014CC 100%); }
 .sc-pin { position: absolute; top: 10px; left: 12px; right: 120px; color: #fff; font-size: 14px; text-shadow: 0 1px 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -658,13 +658,13 @@ label.vis-card.private:has(input:checked)::after { background: var(--priv); }
   background: #0E101499; padding: 1px 8px; border-radius: 999px; }
 .sc-attr { position: absolute; right: 10px; bottom: 2px; font-size: 8px; color: #fff9; text-shadow: 0 1px 2px #000; }
 @media (min-width: 900px) {
-  .meet-scene { height: 440px; }
+  .meet-scene { --h0: 440px; }
   .meet-scene .sc-lot { zoom: 1.75; bottom: 9px; padding-top: 40px; }
   .sc-host { zoom: 1.35; top: 30px; }
   .sc-pin { font-size: 17px; }
   .sc-count { font-size: 18px; padding: 6px 14px; }
 }
-@media (min-width: 1500px) { .meet-scene { height: 500px; } .sc-lot { zoom: 2; } }
+@media (min-width: 1500px) { .meet-scene { --h0: 500px; } .sc-lot { zoom: 2; } }
 
 .ri-card { position: relative; }
 .ri-mascot { position: absolute; right: 10px; top: -84px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 2px; }
@@ -719,7 +719,7 @@ label.vis-card.private:has(input:checked)::after { background: var(--priv); }
 .sw.custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
 
 /* dokładny punkt zbiórki na zdjęciu (środek kadru) */
-.sc-target { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 1; pointer-events: none; }
+.sc-target { position: absolute; left: 50%; top: calc(var(--h0) / 2); width: 0; height: 0; z-index: 1; pointer-events: none; }
 .sc-ring { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--accent);
   box-shadow: 0 0 12px var(--accent); animation: ping 2s ease-out infinite; }
 .sc-ring.r2 { animation-delay: 1s; }
@@ -941,3 +941,10 @@ label.g-drop { position: relative; aspect-ratio: 16 / 8; border-radius: 20px; ba
 .whopick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; } .whopick label { flex-direction: row; cursor: pointer; } .whopick input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
 .whopick span:not(.avatar) { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 14px 5px 8px; border-radius: 999px; background: var(--bg2); border: 2px solid transparent; color: var(--text); font-weight: 600; font-size: 14px; }
 .whopick label:first-child > span { padding-left: 14px; } .whopick input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); } .whopick input:focus-visible + span { outline: 3px solid var(--accent2); }
+
+/* zbiórka: cała ekipa widoczna, w razie potrzeby w kilku rzędach */
+.sc-lot { flex-direction: column; align-items: center; padding: 0; overflow: visible; }
+.sc-row { display: flex; align-items: flex-end; justify-content: center; padding-right: 22px; }
+.sc-row + .sc-row { margin-top: 24px; }
+.elev-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; } .elev-sum span { display: inline-flex; align-items: center; gap: 5px; } .elev-sum .i { width: 17px; height: 17px; color: var(--accent2); } .elev-sum b { font: 700 19px var(--disp); }
+#ride-elev { margin-bottom: 10px; } .ride-pane #ride-elev .elev { background: var(--card); }

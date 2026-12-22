@@ -68,7 +68,7 @@ function satTiles(lat, lon, z = 18) {
   const x0 = Math.floor(xf), y0 = Math.floor(yf);
   const offX = (xf - x0) * 256, offY = (yf - y0) * 256;
   const tiles = [];
-  for (let dy = -1; dy <= 1; dy++) {
+  for (let dy = -1; dy <= 2; dy++) {
     for (let dx = -2; dx <= 2; dx++) {
       tiles.push(`<img alt="" loading="lazy" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y0 + dy}/${x0 + dx}"
         style="left:calc(50% + ${dx * 256 - offX}px);top:calc(50% + ${dy * 256 - offY}px)">`);
@@ -107,7 +107,7 @@ export function meetScene(ride) {
       <div class="sc-name ${p.user_id === ride.leader ? 'lead' : p.user_id === ride.sweep ? 'sweep' : ''}">${esc(name)}${p.user_id === ride.leader ? '<small>prowadzi</small>' : p.user_id === ride.sweep ? '<small>zamyka</small>' : ''}</div>
     </div>`;
   }).join('');
-  const ghosts = Array.from({ length: Math.min(free, 2) }, (_, k) => `<div class="sc-rider ghost" style="--i:${ps.length + k}">
+  const ghosts = Array.from({ length: Math.min(free, 2, Math.max(0, 4 - ps.length)) }, (_, k) => `<div class="sc-rider ghost" style="--i:${ps.length + k}">
       <div class="sc-unit"><div class="sc-man"></div>${bikeSvg('classic', '#9AA3B5')}</div><div class="sc-name">wolne miejsce</div></div>`).join('');
   const bubble = past ? 'Jedziemy! Szerokości 🤘'
     : waiting.length ? `Zbieramy się! Czekamy na potwierdzenie: <b>${esc(waiting.slice(0, 3).join(', '))}${waiting.length > 3 ? ` +${waiting.length - 3}` : ''}</b>`
@@ -124,6 +124,38 @@ export function meetScene(ride) {
     <div class="sc-lot">${riders}${ghosts}</div>
     <div class="sc-attr">Zdjęcie: Esri, Maxar, Earthstar Geographics</div>
   </div>`;
+}
+
+// Cała ekipa mieści się na zdjęciu: dobieramy liczbę rzędów i wielkość motocykli do szerokości ekranu
+const UNIT = 112, ROW = 124; // szerokość miejsca i wysokość rzędu przy skali 1
+export function sceneLayout(n, width, max = 1) {
+  const scale = (rows) => Math.min(rows > 1 ? max * 0.85 : max, width / (Math.ceil(n / rows) * UNIT + 40));
+  let rows = 1;
+  while (rows < 6 && rows < n && scale(rows) < (max > 1 ? 1 : 0.64)) rows++;
+  return { rows, per: Math.ceil(n / rows), zoom: scale(rows), extra: (rows - 1) * ROW * scale(rows) };
+}
+let sceneWatch = null;
+export function fitScene(root) {
+  sceneWatch?.disconnect(); sceneWatch = null;
+  const scene = root.querySelector('.meet-scene'), lot = scene?.querySelector('.sc-lot');
+  if (!lot) return;
+  const riders = [...lot.querySelectorAll('.sc-rider')];
+  let last = 0;
+  const fit = () => {
+    const w = scene.clientWidth;
+    if (!w || w === last || !riders.length) return;
+    last = w;
+    const l = sceneLayout(riders.length, w, innerWidth >= 1500 ? 2 : innerWidth >= 900 ? 1.75 : 1);
+    lot.replaceChildren(...Array.from({ length: l.rows }, (_, r) => {
+      const row = document.createElement('div'); row.className = 'sc-row';
+      row.append(...riders.slice(r * l.per, (r + 1) * l.per)); return row;
+    }));
+    lot.style.zoom = l.zoom;
+    lot.style.bottom = `${18 / l.zoom}px`; // nad podpisem autora zdjęcia
+    scene.style.setProperty('--extra', `${Math.round(l.extra)}px`);
+  };
+  fit();
+  sceneWatch = new ResizeObserver(fit); sceneWatch.observe(scene);
 }
 
 export function tickCountdowns(root = document) {
