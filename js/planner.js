@@ -106,7 +106,9 @@ export function initPlanner(ctx) {
   }));
   $('#locate').addEventListener('click', () => locate(true));
   $('#layers').addEventListener('click', chooseLayer);
-  $('#sheet .grab').addEventListener('click', () => $('#sheet').classList.toggle('full'));
+  bindSheet();
+  // palec na mapie: koniec śledzenia pozycji, a panel zwija się, żeby było widać trasę
+  P.map.on('dragstart', () => { P.moved = true; if (P.results.length && !narrowOff()) sheetSize('mini'); });
 
   P.map.on('click', onMapClick);
 
@@ -144,7 +146,7 @@ let watchId = null;
 function startFollow() {
   if (!navigator.geolocation || watchId != null) return;
   watchId = navigator.geolocation.watchPosition(
-    (p) => { setMe([p.coords.longitude, p.coords.latitude]); if (!$('#view-plan').hidden) P.map.panTo([p.coords.latitude, p.coords.longitude], { animate: true }); },
+    (p) => { setMe([p.coords.longitude, p.coords.latitude]); if (!$('#view-plan').hidden && !P.moved && !P.results.length) P.map.panTo([p.coords.latitude, p.coords.longitude], { animate: true }); },
     () => {}, { enableHighAccuracy: true, maximumAge: 5000 },
   );
 }
@@ -182,7 +184,8 @@ function getPosition(timeout = 10000) {
 async function locate(fly) {
   try {
     setMe(await getPosition());
-    if (fly || !P.results.length) P.map.setView([P.me[1], P.me[0]], fly ? 13 : 10);
+    if (fly) P.moved = false;
+    if (fly || (!P.results.length && !P.moved)) P.map.setView([P.me[1], P.me[0]], fly ? 13 : 10);
   } catch (e) { if (fly) toast(e.message, true); }
 }
 
@@ -308,6 +311,7 @@ function prefs() {
 }
 
 function openSheet(html) {
+  if ($('#sheet').hidden) sheetSize('mid');
   $('#sheet').hidden = false;
   $('#sheet-content').innerHTML = html;
   $('#view-plan').classList.add('has-sheet');
@@ -330,7 +334,7 @@ export function resetPlan(keepStart = true) {
 
 export function closeSheet() {
   $('#sheet').hidden = true;
-  $('#view-plan').classList.remove('has-sheet');
+  $('#view-plan').classList.remove('has-sheet', 'sheet-mini');
 }
 
 async function go() {
@@ -388,19 +392,60 @@ function drawResults(fit) {
   (cur.stops || []).slice(1, -1).forEach((p) => L.marker([p.lat, p.lon], { icon: pinIcon('stop') }).bindTooltip(esc(p.name)).addTo(P.markerLayer));
 }
 
+// ---------------- Wysokość panelu z trasą (telefon): mini / normalna / pełna ----------------
+const narrowOff = () => window.innerWidth >= 900;
+function sheetSize(size) {
+  const sh = $('#sheet');
+  sh.classList.toggle('mini', size === 'mini');
+  sh.classList.toggle('full', size === 'full');
+  $('#view-plan').classList.toggle('sheet-mini', size === 'mini');
+  if (size === 'mini') sh.scrollTop = 0;
+}
+function bindSheet() {
+  const grab = $('#sheet .grab'), order = ['mini', 'mid', 'full'];
+  const cur = () => ($('#sheet').classList.contains('mini') ? 0 : $('#sheet').classList.contains('full') ? 2 : 1);
+  let y0 = null;
+  grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); });
+  grab.addEventListener('pointercancel', () => { y0 = null; });
+  grab.addEventListener('pointerup', (e) => {
+    if (y0 == null) return;
+    const d = e.clientY - y0; y0 = null;
+    if (Math.abs(d) < 12) sheetSize(cur() === 1 ? 'full' : 'mid');
+    else sheetSize(order[Math.max(0, Math.min(2, cur() + (d < 0 ? 1 : -1)))]);
+  });
+}
+// Ile dołu mapy zasłania panel (docelowo, po animacji)
+function sheetCover() {
+  const sh = $('#sheet');
+  if (sh.hidden) return 100;
+  const max = parseFloat(getComputedStyle(sh).getPropertyValue('--mini')) || 270;
+  return sh.classList.contains('mini') ? max : window.innerHeight * 0.5;
+}
+
 function fitRoute() {
-  const wide = window.innerWidth >= 900;
-  P.map.fitBounds(P.line.getBounds(), { paddingTopLeft: wide ? [470, 40] : [30, 84], paddingBottomRight: wide ? [470, 40] : [30, window.innerHeight * 0.52] });
+  const wide = narrowOff();
+  P.map.stop();
+  P.map.fitBounds(P.line.getBounds(), { paddingTopLeft: wide ? [470, 40] : [30, 90], paddingBottomRight: wide ? [470, 40] : [30, sheetCover() + 20] });
+}
+// Punkt na środek widocznej części mapy, a nie pod panelem
+function showPoint(lat, lon, zoom) {
+  P.map.stop();
+  const dy = narrowOff() ? 0 : (sheetCover() - 80) / 2;
+  P.map.setView(P.map.unproject(P.map.project([lat, lon], zoom).add([0, dy]), zoom), zoom);
 }
 
 function select(i) {
-  if (i === P.sel) return;
   stopFlyover();
+  if ($('#sheet').classList.contains('full')) sheetSize('mid');
+  if (i === P.sel) return fitRoute();
+  const left = $('.variants')?.scrollLeft || 0;
   P.sel = i;
   P.saved = null;
   P.addedPois = [];
-  drawResults(false);
+  drawResults(true);
   renderSheet();
+  const row = $('.variants'), on = $('.variant.on');
+  if (row && on) { row.scrollLeft = left; row.scrollTo({ left: on.offsetLeft - row.offsetLeft - 20, behavior: 'smooth' }); }
   loadPois();
 }
 
@@ -761,7 +806,8 @@ function renderPois() {
   $$('.poi', box).forEach((row) => row.addEventListener('click', (e) => {
     const p = P.pois.find((x) => x.id === row.dataset.id);
     if (e.target.closest('[data-add]')) return togglePoi(p);
-    P.map.setView([p.lat, p.lon], 14);
+    if ($('#sheet').classList.contains('full')) sheetSize('mid');
+    showPoint(p.lat, p.lon, 14);
     P.poiLayer.eachLayer((m) => { const ll = m.getLatLng(); if (ll.lat === p.lat && ll.lng === p.lon) m.openPopup(); });
   }));
 }

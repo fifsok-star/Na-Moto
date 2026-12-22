@@ -864,3 +864,12 @@ body:has(#ride:not([hidden]) #ride-chat:not([hidden])) #live-pill { bottom: calc
 :root[data-theme="light"] .styles button.on svg { stroke: var(--accent2); }
 @media (max-width: 699px) { .user-row { flex-wrap: wrap; } .user-row .tx { flex: 1 1 60%; } .user-row .acts { flex: 1 1 100%; justify-content: flex-start; } .user-row .acts:empty { display: none; } .user-row .acts .btn { flex: 1; } }
 @media (min-width: 1100px) { body:has(#ride:not([hidden])) #live-pill { bottom: 20px !important; left: calc((100vw - 340px) / 2); } }
+
+/* panel trasy zwinięty podczas przesuwania mapy */
+.sheet { --mini: 270; }
+.sheet .grab { touch-action: none; }
+@media (max-width: 899px) {
+  .sheet.mini { max-height: calc(var(--mini) * 1px); overflow: hidden; }
+  .has-sheet.sheet-mini .map-tools { bottom: 284px; }
+  .map-tools { transition: bottom .4s var(--ease); }
+}

@@ -524,7 +524,7 @@ function previewProposal(p) {
   L.polyline(ll, { color: '#1B0F2E', weight: 9, opacity: 0.6 }).addTo(propLayer);
   const line = L.polyline(ll, { color: '#B388FF', weight: 5, dashArray: '10 8' }).addTo(propLayer);
   (p.route.pois || []).forEach((x) => L.circleMarker([x.lat, x.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#B388FF', fillOpacity: 1 }).bindTooltip(esc(x.name)).addTo(propLayer));
-  R.map.fitBounds(line.getBounds().extend(R.map.getBounds()), { padding: [16, 16], animate: false });
+  R.map.fitBounds(line.getBounds(), { padding: [24, 24], animate: false });
   $('#ride-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
   toast('Fioletowa przerywana linia = proponowana trasa, pomarańczowa = obecna', false, 4500);
 }
