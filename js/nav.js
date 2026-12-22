@@ -8,6 +8,7 @@ import { drawTrace } from './trace.js';
 import { crewLayer } from './live.js';
 import { mascotSays } from './mascot.js';
 import { modal } from './ui.js';
+import { newRanks } from './ranks.js';
 import * as settings from './settings.js';
 import { orsDirections } from './supa.js';
 import { haversine, fmtKm, fmtTime, nearestIndex } from './geo.js';
@@ -131,12 +132,15 @@ async function finish() {
   if (!T || T.dist < 1000) return;
   const st = settings.get('stats') || {};
   const lean = Math.round(T.lean);
-  settings.set('stats', { km: Math.round(((st.km || 0) + T.dist / 1000) * 10) / 10, rides: (st.rides || 0) + 1, bends: (st.bends || 0) + T.bends, lean: Math.max(st.lean || 0, lean), h: Math.round(((st.h || 0) + T.moving / 3600) * 100) / 100 });
+  const next = { km: Math.round(((st.km || 0) + T.dist / 1000) * 10) / 10, rides: (st.rides || 0) + 1, bends: (st.bends || 0) + T.bends, lean: Math.max(st.lean || 0, lean), h: Math.round(((st.h || 0) + T.moving / 3600) * 100) / 100 };
+  settings.set('stats', next);
+  const up = newRanks(st, next);
   document.dispatchEvent(new Event('statschange'));
   document.dispatchEvent(new CustomEvent('tripdone', { detail: { km: T.dist / 1000 } }));
   await modal(`${mascotSays('Dobra jazda! Dopisuję do Twojego garażu.', { size: 92, cls: 'center' })}
     <h3 style="text-align:center">Koniec trasy</h3>
     <div class="big-stats"><div><b>${fmtKm(T.dist)}</b><span>przejechane</span></div><div><b>${fmtTime(T.moving)}</b><span>w ruchu</span></div><div><b>${T.bends}</b><span>zakrętów</span></div><div><b>${lean ? '~' + lean + '°' : '–'}</b><span>pochylenie</span></div></div>
+    ${up.map((r) => `<div class="rk-up">${ic(r.icon)}<span><small>Nowa ranga!</small><b>${esc(r.name)}</b></span></div>`).join('')}
     <p class="small muted" style="text-align:center">Pochylenie to szacunek z GPS.</p>
     <div class="modal-actions"><button class="btn primary" data-result="ok">Super</button></div>`);
 }

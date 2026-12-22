@@ -998,3 +998,13 @@ body:has(#sos) #toast { bottom: auto; top: calc(74px + var(--safe-t)); }
 #mem-pin { position: fixed; inset: 0; z-index: 3400; background: var(--bg); display: flex; flex-direction: column; } .mp-map { flex: 1; } .mp-bar { padding: 14px 16px calc(16px + var(--safe-b)); display: grid; gap: 4px; } .mp-bar b { font: 700 24px var(--disp); } .mp-bar small { color: var(--muted); } .mp-bar .row { margin-top: 10px; } .mp-bar .btn { flex: 1; }
 body:has(#mem-view) #toast, body:has(#mem-pin) #toast { bottom: auto; top: calc(74px + var(--safe-t)); }
 .fly-poi:has(.fly-photo) { padding: 6px 6px 10px; border-radius: 22px; text-align: center; } .fly-photo { display: block; width: 210px; height: 158px; object-fit: cover; border-radius: 17px; margin-bottom: 8px; }
+
+/* rangi */
+.ranks { display: grid; gap: 8px; margin-bottom: 14px; } @media (min-width: 900px) { .ranks { grid-template-columns: repeat(3, 1fr); } }
+.rank { display: flex; align-items: center; gap: 14px; text-align: left; border: 0; border-radius: 22px; padding: 14px 16px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; } .rank:hover { background: var(--card2); }
+.rk-ic { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent2); } .rk-ic .i { width: 25px; height: 25px; }
+.rk-tx { flex: 1; min-width: 0; } .rk-tx small { display: block; color: var(--muted); font-size: 12.5px; } .rk-tx b { display: block; font: 700 23px/1.15 var(--disp); }
+.rk-bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 6px 0 5px; } .rk-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.rk-list { list-style: none; margin: 0; padding: 0; } .rk-list li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; color: var(--muted); } .rk-list li b { flex: 1; font-weight: 600; } .rk-list li .i { width: 19px; height: 19px; display: block; } .rk-list .got { color: var(--text); } .rk-list .now { background: var(--accent); color: var(--on-accent); }
+.rk-up { display: flex; align-items: center; gap: 14px; justify-content: center; background: var(--accent); color: var(--on-accent); border-radius: 20px; padding: 12px 16px; margin: 12px 0; animation: rise .5s .3s both var(--ease); } .rk-up .i { width: 32px; height: 32px; } .rk-up small, .rk-up b { display: block; } .rk-up b { font: 700 25px/1.1 var(--disp); }
+.person .rk-line { color: var(--accent2); font-weight: 600; }
