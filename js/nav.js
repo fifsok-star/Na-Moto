@@ -119,6 +119,8 @@ function track(p) {
   const v = cur.v ?? d / dt;
   if (v < 1.5) return;
   T.dist += d; T.moving += dt;
+  // co ok. 15 km zapamiętaj punkt, żeby rozpoznać odwiedzone państwa
+  if (!T.trail?.length || haversine(T.trail[T.trail.length - 1], cur.c) > 15000) (T.trail ||= []).push(cur.c);
   if (cur.h == null || a.h == null || isNaN(cur.h) || isNaN(a.h) || v < 5) { T.turn = 0; return; }
   let dh = cur.h - a.h; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
   const lean = (Math.atan((v * Math.abs(dh) * Math.PI) / 180 / dt / 9.81) * 180) / Math.PI;
@@ -130,13 +132,14 @@ async function finish() {
   const T = N.trip;
   stopNav();
   if (!T || T.dist < 1000) return;
+  if (T.last) (T.trail ||= []).push(T.last.c);
   const st = settings.get('stats') || {};
   const lean = Math.round(T.lean);
   const next = { km: Math.round(((st.km || 0) + T.dist / 1000) * 10) / 10, rides: (st.rides || 0) + 1, bends: (st.bends || 0) + T.bends, lean: Math.max(st.lean || 0, lean), h: Math.round(((st.h || 0) + T.moving / 3600) * 100) / 100 };
   settings.set('stats', next);
   const up = newRanks(st, next);
   document.dispatchEvent(new Event('statschange'));
-  document.dispatchEvent(new CustomEvent('tripdone', { detail: { km: T.dist / 1000 } }));
+  document.dispatchEvent(new CustomEvent('tripdone', { detail: { km: T.dist / 1000, trail: T.trail } }));
   await modal(`${mascotSays('Dobra jazda! Dopisuję do Twojego garażu.', { size: 92, cls: 'center' })}
     <h3 style="text-align:center">Koniec trasy</h3>
     <div class="big-stats"><div><b>${fmtKm(T.dist)}</b><span>przejechane</span></div><div><b>${fmtTime(T.moving)}</b><span>w ruchu</span></div><div><b>${T.bends}</b><span>zakrętów</span></div><div><b>${lean ? '~' + lean + '°' : '–'}</b><span>pochylenie</span></div></div>

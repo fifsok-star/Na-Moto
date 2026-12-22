@@ -136,3 +136,5 @@ Sygnał z pozycją widzą zatwierdzeni użytkownicy, najwyżej przez 12 h. Po od
 
 ## Wspomnienia (zdjęcia z trasy)
 W **SQL Editor** uruchom `supabase/migrations/013_wspomnienia.sql`. Tworzy tabelę i prywatny magazyn zdjęć `memories`. Zdjęcia z przejazdu widzą jego uczestnicy, zdjęcia z własnej trasy tylko właściciel. Zdjęcia są zmniejszane do 1600 px (darmowy plan Supabase ma 1 GB, czyli ok. 2–3 tysiące zdjęć).
+
+Flagi na kufrze: [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).

@@ -4,6 +4,7 @@ import { ic } from './icons.js';
 import * as api from './supa.js';
 import * as settings from './settings.js';
 import { traceSvg } from './trace.js';
+import { paintCase, visitCountries } from './stickers.js';
 import { ranksHtml, showRanks } from './ranks.js';
 
 const X = { ctx: null };
@@ -26,6 +27,7 @@ export function initExtras(ctx) {
   paint();
   renderGarage();
   document.addEventListener('statschange', renderGarage);
+  document.addEventListener('tripdone', (e) => visitCountries(e.detail?.trail));
   $('#ranks').addEventListener('click', (e) => { const b = e.target.closest('[data-rank]'); if (b) showRanks(b.dataset.rank, settings.get('stats') || {}); });
   nextRide();
   setInterval(() => { if (!document.hidden) nextRide(); }, 120000);
@@ -69,6 +71,7 @@ export function renderGarage() {
     <div class="gr-goal small">${km ? `Do ${goal === 40075 ? 'okrążenia Ziemi' : num(goal) + ' km'} brakuje ${num(goal - km)} km` : 'Włącz nawigację na trasie, a licznik ruszy.'}</div>
     <div class="gr-row"><div><b>${num(st.rides || 0)}</b><span>tras</span></div><div><b>${num(st.bends || 0)}</b><span>zakrętów</span></div><div><b>${(st.h || 0) < 1 ? Math.round((st.h || 0) * 60) + ' min' : Math.round(st.h) + ' h'}</b><span>w siodle</span></div><div><b>${st.lean ? '~' + st.lean + '°' : '–'}</b><span>pochylenie</span></div></div>`;
   $('#ranks').innerHTML = ranksHtml(st);
+  paintCase($('#case'));
 }
 
 const inText = (t) => { const s = (new Date(t) - Date.now()) / 1000; if (s < 0) return 'w trasie'; const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `za ${d} d ${h} h` : h ? `za ${h} h ${m} min` : `za ${m} min`; };

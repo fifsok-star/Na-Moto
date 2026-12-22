@@ -14,6 +14,7 @@ import { CATEGORIES } from './pois.js';
 import { fmtKm, fmtTime } from './geo.js';
 import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js';
 import { rankLine } from './ranks.js';
+import { showRider } from './stickers.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -187,7 +188,7 @@ function renderRide() {
     <div id="proposals"></div>
     <div class="section-title">${ic('users')} Uczestnicy</div>
     ${rolesCard(r, organizer)}
-    <div class="people">${r.ride_participants.map((p) => `<span class="person ${p.confirmed_at ? 'conf' : ''} ${p.user_id === r.leader ? 'lead' : ''}">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${p.confirmed_at ? `${ic('circle-check')} ` : soon(r) ? `${ic('hourglass')} ` : ''}${esc(p.profile?.display_name || '?')}${p.user_id === r.leader ? ' <span class="role lead">prowadzi</span>' : p.user_id === r.sweep ? ' <span class="role">zamyka</span>' : ''}${rankLine(p.profile?.settings) ? `<br><small class="rk-line">${esc(rankLine(p.profile.settings))}</small>` : ''}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
+    <div class="people">${r.ride_participants.map((p) => `<span role="button" tabindex="0" data-who="${esc(p.user_id)}" class="person ${p.confirmed_at ? 'conf' : ''} ${p.user_id === r.leader ? 'lead' : ''}">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${p.confirmed_at ? `${ic('circle-check')} ` : soon(r) ? `${ic('hourglass')} ` : ''}${esc(p.profile?.display_name || '?')}${p.user_id === r.leader ? ' <span class="role lead">prowadzi</span>' : p.user_id === r.sweep ? ' <span class="role">zamyka</span>' : ''}${rankLine(p.profile?.settings) ? `<br><small class="rk-line">${esc(rankLine(p.profile.settings))}</small>` : ''}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
     <div class="stack" style="margin-top:16px">
       ${member
         ? (organizer ? `<button class="btn" id="ride-remind">${ic('megaphone')} Przypomnij uczestnikom</button>` : `<button class="btn danger-outline" id="ride-leave">${ic('octagon-x')} Wypisz mnie z przejazdu</button>`)
@@ -196,6 +197,10 @@ function renderRide() {
     </div>`;
 
   fitScene($('#ride-info'));
+  $$('[data-who]', $('#ride-info')).forEach((el) => {
+    const open = () => { const p = r.ride_participants.find((x) => x.user_id === el.dataset.who); if (p) showRider(p.user_id, p.profile || {}); };
+    el.addEventListener('click', open); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+  });
 
   // Mapa
   propLayer = null;
