@@ -14,6 +14,7 @@ import { CATEGORIES } from './pois.js';
 import { fmtKm, fmtTime } from './geo.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
+import { openImport } from './importer.js';
 import { openFlyover, stopFlyover } from './flyover.js';
 import { rideWeather, weatherHtml } from './weather.js';
 import { watchRide, unwatch, liveCard, startSharing, stopSharing, isSharing, crew, onCrew, crewLayer } from './live.js';
@@ -23,6 +24,7 @@ setInterval(() => { if (!document.hidden && !$('#ride')?.hidden) tickCountdowns(
 
 export function initRides(ctx) {
   R.ctx = ctx;
+  $('#ride-new').addEventListener('click', newRide);
   $('#rides-refresh').addEventListener('click', loadRides);
   $('#ride-close').addEventListener('click', closeRide);
   $$('#ride-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
@@ -170,7 +172,8 @@ function renderRide() {
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
     ${intercomCard(r, member, organizer)}
-    ${route && member ? `<button class="btn block edit-route-btn" id="ride-edit-route">${organizer ? `${ic('pencil')} Edytuj trasę przejazdu` : `${ic('pencil')} Zaproponuj zmianę trasy`}</button>` : ''}
+    ${route && member ? `<button class="btn block edit-route-btn" id="ride-edit-route">${organizer ? `${ic('pencil')} Edytuj trasę przejazdu` : `${ic('pencil')} Zaproponuj zmianę trasy`}</button>
+    <button class="btn block edit-route-btn" id="ride-import">${ic('import')} ${organizer ? 'Wgraj inną trasę' : 'Zaproponuj trasę z linku lub pliku'}</button>` : ''}
     <div id="proposals"></div>
     <div class="section-title">${ic('users')} Uczestnicy</div>
     <div class="people">${r.ride_participants.map((p) => `<span class="person ${p.confirmed_at ? 'conf' : ''}">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${p.confirmed_at ? `${ic('circle-check')} ` : soon(r) ? `${ic('hourglass')} ` : ''}${esc(p.profile?.display_name || '?')}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
@@ -222,6 +225,7 @@ function renderRide() {
     const radiuses = pts.radiuses?.length === input.length ? pts.radiuses : input.map(() => 1500);
     startNav({ input, radiuses, prefs: { avoidHighways: true, avoidTolls: true }, title: r.title, people: member ? person : null });
   });
+  $('#ride-import')?.addEventListener('click', () => openImport({ title: organizer ? 'Wgraj inną trasę' : 'Zaproponuj trasę', before: () => { closeRide(); R.ctx.editRoute(r, organizer); } }));
   $('#ride-edit-route')?.addEventListener('click', () => { const ride = r; closeRide(); R.ctx.editRoute(ride, organizer); });
   loadProposals();
   $('#ic-edit')?.addEventListener('click', () => editIntercom(r));
@@ -588,4 +592,16 @@ export async function askConfirm(rideId) {
     </div>`);
   if (res === 'yes') await confirm(r, true);
   else if (res === 'no') await leave(r);
+}
+
+// ---------------- Nowy przejazd ----------------
+export async function newRide() {
+  const w = await modal(`<h3>${ic('motorbike')} Nowy przejazd</h3><p class="muted">Skąd wziąć trasę?</p>
+    <div class="pick">
+      <button type="button" data-result="plan">${ic('map')}<span><b>Zaplanuj na mapie</b><small>Do celu albo pętla</small></span></button>
+      <button type="button" data-result="import">${ic('import')}<span><b>Wgraj z Google Maps lub Mapy.com</b><small>Link albo plik GPX, KML</small></span></button>
+      <button type="button" data-result="routes">${ic('star')}<span><b>Wybierz z moich tras</b><small>Zapisane wcześniej</small></span></button>
+    </div>`);
+  if (w === 'plan' || w === 'routes') R.ctx.goView(w);
+  if (w === 'import') openImport({ ride: true, title: 'Trasa na przejazd' });
 }

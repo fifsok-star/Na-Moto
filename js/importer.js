@@ -11,6 +11,7 @@ import { showImported, fillPlan, myPosition } from './planner.js';
 const PREFS = { avoidHighways: false, avoidTolls: false, avoidFerries: false }; // ktoś już wybrał tę drogę
 const SRC = { google: 'Google Maps', mapy: 'Mapy.com' };
 let go = () => {};
+let forRide = false; // po imporcie prowadź do utworzenia przejazdu
 
 export function initImporter(ctx) {
   go = ctx.goView;
@@ -22,9 +23,10 @@ export function initImporter(ctx) {
   } catch { /* brak */ }
 }
 
-export async function openImport() {
+/** ride: import do nowego przejazdu; before: wywoływane tuż przed wczytaniem (np. wejście w edycję przejazdu) */
+export async function openImport({ ride = false, before, title = 'Importuj trasę' } = {}) {
   let file = null;
-  const done = modal(`<h3>${ic('import')} Importuj trasę</h3>
+  const done = modal(`<h3>${ic('import')} ${esc(title)}</h3>
     <label>Link z Google Maps albo Mapy.com
       <textarea id="im-text" rows="3" placeholder="Wklej tu link skopiowany przez Udostępnij" autocapitalize="off" spellcheck="false"></textarea></label>
     <button class="btn block" type="button" id="im-paste">${ic('clipboard-paste')} Wklej ze schowka</button>
@@ -39,8 +41,11 @@ export async function openImport() {
   let text = ''; ta.addEventListener('input', () => { text = ta.value; });
   $('#im-ok').addEventListener('click', () => { text = ta.value; }, true);
   if ((await done) !== 'ok') return;
+  if (!file && !text.trim()) return toast('Wklej link albo wybierz plik', true);
+  if (!file && !findLink(text)) return toast('Nie widzę tu linku z Google Maps ani Mapy.com', true, 5000);
+  before?.();
+  forRide = ride;
   if (file) return importFile(file);
-  if (!text.trim()) return toast('Wklej link albo wybierz plik', true);
   return importText(text);
 }
 
@@ -49,7 +54,7 @@ async function run(title, fn) {
   const box = document.createElement('div');
   box.id = 'im-busy'; box.innerHTML = `<div class="spinner"></div><b>${esc(title)}</b>`;
   document.body.appendChild(box);
-  try { await fn((t) => { $('b', box).textContent = t; }); } catch (e) { toast(errMsg(e), true, 7000); } finally { box.remove(); }
+  try { await fn((t) => { $('b', box).textContent = t; }); } catch (e) { toast(errMsg(e), true, 7000); } finally { box.remove(); forRide = false; }
 }
 
 export function importText(text) {
@@ -101,7 +106,7 @@ async function fromPoints(pts, label, title) {
 function finish(r, { label, title, stops, input, radiuses }) {
   const a = r.coords[0], b = r.coords[r.coords.length - 1];
   const loop = haversine(a, b) < 400;
-  showImported({ ...r, label, title, kind: loop ? 'loop' : 'ab', stops: loop && stops.length === 2 ? [stops[0]] : stops, input, radiuses });
+  showImported({ ...r, label, title, kind: loop ? 'loop' : 'ab', stops: loop && stops.length === 2 ? [stops[0]] : stops, input, radiuses }, forRide);
 }
 
 export function importFile(file) {

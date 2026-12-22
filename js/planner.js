@@ -1012,15 +1012,21 @@ export function showSavedRoute(rec) {
 
 // ---------------- Import (link lub plik) ----------------
 export const myPosition = async () => P.me || (P.me = await getPosition());
-export function fillPlan(points) {
+// import w trakcie edycji przejazdu ma ją kontynuować, a nie kończyć
+function resetKeepEdit() {
+  const ed = P.editRide, plan = P.poiPlan;
   resetPlan(true, false);
+  if (ed) { P.editRide = ed; P.poiPlan = plan; $('#planner').classList.add('editing'); }
+}
+export function fillPlan(points) {
+  resetKeepEdit();
   setPlanMode('ab');
   P.points = points.map((p, i) => p || (i === 0 ? P.points[0] || ME() : null));
   renderPoints(); renderMarkers();
   focusPoint(P.points[P.points.length - 1]);
 }
-export function showImported(r) {
-  resetPlan(true, false);
+export function showImported(r, forRide = false) {
+  resetKeepEdit();
   // pola planera pokazują przystanki, więc trasę można dalej zmieniać
   setPlanMode(r.kind === 'loop' && r.stops.length < 2 ? 'loop' : 'ab');
   if (P.mode === 'ab') { P.points = r.stops.map((s) => ({ name: s.name || `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`, lon: s.lon, lat: s.lat })); renderPoints(); }
@@ -1032,7 +1038,9 @@ export function showImported(r) {
   drawResults(true);
   renderSheet();
   loadPois();
-  toast('Trasa zaimportowana');
+  if (P.editRide) toast(P.editRide.organizer ? 'Sprawdź trasę i kliknij „Zapisz trasę”' : 'Sprawdź trasę i kliknij „Zaproponuj zmianę”', false, 5000);
+  else if (forRide) { toast('Sprawdź trasę i kliknij „Utwórz wspólny przejazd”', false, 5000); $('#make-ride')?.classList.add('pulse'); }
+  else toast('Trasa zaimportowana');
 }
 function setPlanMode(mode) {
   P.mode = mode;
