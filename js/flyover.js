@@ -4,6 +4,8 @@ import { $, esc } from './ui.js';
 import { traceOf, LEVELS } from './trace.js';
 import { mascotSvg } from './mascot.js';
 import { ic } from './icons.js';
+import { createMap, pinIcon } from './map.js';
+import { drawTrace } from './trace.js';
 
 let F = null;
 export const flying = () => !!F;
@@ -84,4 +86,27 @@ export function stopFlyover() {
   f.hud.remove();
   document.documentElement.classList.remove('is-flying');
   f.onEnd?.();
+}
+
+/** Podgląd na pełnym ekranie z własną mapą (np. z widoku wspólnego przejazdu) */
+export function openFlyover(coords, { title = '', ...opts } = {}) {
+  if (!coords || coords.length < 10 || $('#fly-full')) return;
+  const box = document.createElement('div');
+  box.id = 'fly-full';
+  box.innerHTML = `<div class="fly-map"></div>${title ? `<div class="fly-title">${esc(title)}</div>` : ''}`;
+  document.body.appendChild(box);
+  const map = createMap($('.fly-map', box));
+  const layer = L.layerGroup().addTo(map);
+  drawTrace(layer, coords);
+  const a = coords[0], b = coords[coords.length - 1];
+  L.marker([a[1], a[0]], { icon: pinIcon('start') }).addTo(layer);
+  L.marker([b[1], b[0]], { icon: pinIcon('end') }).addTo(layer);
+  const onKey = (e) => { if (e.key === 'Escape') stopFlyover(); };
+  document.addEventListener('keydown', onKey);
+  startFlyover(map, coords, { ...opts, onEnd: () => {
+    document.removeEventListener('keydown', onKey);
+    try { map.stop(); map.remove(); } catch { /* już usunięta */ }
+    box.remove();
+  } });
+  if (!flying()) { document.removeEventListener('keydown', onKey); map.remove(); box.remove(); }
 }

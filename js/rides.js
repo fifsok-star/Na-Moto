@@ -6,7 +6,7 @@ import { avatarHtml } from './avatars.js';
 import { REQ, intercomText, compatibility } from './intercom.js';
 import { startNav } from './nav.js';
 import { shapingPoints } from './geo.js';
-import { meetScene, tickCountdowns, mascotSays, mascotSvg } from './mascot.js';
+import { meetScene, tickCountdowns, mascotSays, mascotSvg, bikeStyle } from './mascot.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
 import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
@@ -14,6 +14,7 @@ import { CATEGORIES } from './pois.js';
 import { fmtKm, fmtTime } from './geo.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
+import { openFlyover, stopFlyover } from './flyover.js';
 import { rideWeather, weatherHtml } from './weather.js';
 import { watchRide, unwatch, liveCard, startSharing, stopSharing, isSharing, crew, onCrew, crewLayer } from './live.js';
 
@@ -96,6 +97,7 @@ export function closeRide(fromPop) {
   if ($('#ride').hidden) return;
   $('#ride').hidden = true;
   R.unsub?.(); R.unsub = null;
+  if ($('#fly-full')) stopFlyover();
   R.offCrew?.(); R.offCrew = null; unwatch();
   try { R.map?.stop(); R.map?.remove(); } catch { /* już usunięta */ } R.map = null; propLayer = null;
   R.ride = null;
@@ -137,7 +139,8 @@ function renderRide() {
     <div id="ride-map"></div>
     ${route ? legend() : ''}
     ${member ? liveCard(r) : ''}
-    ${route ? `<button class="btn nav-btn block" id="nav-ride">${ic('navigation')} Nawiguj trasą</button>
+    ${route ? `<div class="cta"><button class="btn nav-btn" id="nav-ride">${ic('navigation')} Nawiguj</button>
+      <button class="btn" id="ride-fly">${ic('play')} Podgląd jazdy</button></div>
     <div class="tiles">
       <a target="_blank" rel="noopener" href="${googleMapsUrl(routeObj, must)}">${ic('map')}<span>Google</span></a>
       <a target="_blank" rel="noopener" href="${mapyComUrl(routeObj, must)}">${ic('map-pinned')}<span>Mapy.com</span></a>
@@ -200,6 +203,8 @@ function renderRide() {
   if (route) {
     rideWeather(route.geometry, route.duration_s, r.depart_at).then((w) => { const b = $('#ride-wx'); if (b && R.ride?.id === r.id) { b.innerHTML = weatherHtml(w); if (w.state === 'past') b.previousElementSibling.remove(); } })
       .catch(() => { const b = $('#ride-wx'); if (b) b.innerHTML = '<p class="small muted">Prognoza jest chwilowo niedostępna.</p>'; });
+    $('#ride-fly').addEventListener('click', () => openFlyover(route.geometry, { title: r.title, color: bikeStyle(R.ctx.profile).color,
+      pois: (route.pois || []).map((p, i) => ({ id: p.id || 'p' + i, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon })) }));
     $('#ride-img').addEventListener('click', () => shareCard({ name: r.title, coords: route.geometry, distance: route.distance_m, duration: route.duration_s, winkle: route.winkle,
       sub: `${fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, ${r.meet_name}`.slice(0, 58), mascot: mascotSvg({ size: 220 }) }, { onSaved: () => toast('Obrazek zapisany') }).catch((e) => toast(errMsg(e), true)));
   }

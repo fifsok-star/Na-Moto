@@ -873,3 +873,9 @@ body:has(#ride:not([hidden]) #ride-chat:not([hidden])) #live-pill { bottom: calc
   .has-sheet.sheet-mini .map-tools { bottom: 284px; }
   .map-tools { transition: bottom .4s var(--ease); }
 }
+
+#fly-full { position: fixed; inset: 0; z-index: 3150; background: var(--bg); animation: fadeIn .25s; }
+#fly-full .fly-map { position: absolute; inset: 0; background: var(--card2); }
+.fly-title { position: absolute; z-index: 900; top: calc(12px + var(--safe-t)); left: 50%; translate: -50% 0; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--glass); backdrop-filter: blur(16px); border-radius: 999px; padding: 8px 20px; font: 700 22px var(--disp); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.ride-pane .cta .btn:not(.nav-btn) { background: var(--card); }
