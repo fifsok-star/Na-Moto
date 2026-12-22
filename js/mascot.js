@@ -109,7 +109,7 @@ export function meetScene(ride) {
   }).join('');
   const ghosts = Array.from({ length: Math.min(free, 2, Math.max(0, 4 - ps.length)) }, (_, k) => `<div class="sc-rider ghost" style="--i:${ps.length + k}">
       <div class="sc-unit"><div class="sc-man"></div>${bikeSvg('classic', '#9AA3B5')}</div><div class="sc-name">wolne miejsce</div></div>`).join('');
-  const bubble = past ? 'Jedziemy! Szerokości 🤘'
+  const bubble = past ? ride.finished_at ? 'Było super! Do następnego razu 🤘' : 'Jedziemy! Szerokości 🤘'
     : waiting.length ? `Zbieramy się! Czekamy na potwierdzenie: <b>${esc(waiting.slice(0, 3).join(', '))}${waiting.length > 3 ? ` +${waiting.length - 3}` : ''}</b>`
       : ps.length > 1 ? 'Ekipa w komplecie – wszyscy potwierdzili! 🔥' : 'Czekam na ekipę – zaproś znajomych!';
   return `<div class="meet-scene">
@@ -119,7 +119,7 @@ export function meetScene(ride) {
       <svg class="sc-pinmark" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 C 20 50 4 30 4 18 A16 16 0 0 1 36 18 C 36 30 20 50 20 50 Z" fill="#FF7A1A" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg>
       <span class="sc-tlabel">Zbiórka tutaj</span></div>
     <div class="sc-pin">${ic('map-pin')} <b>${esc(ride.meet_name)}</b></div>
-    <div class="sc-count" data-depart="${esc(ride.depart_at)}">${countdown(ride.depart_at)}</div>
+    <div class="sc-count" ${ride.finished_at ? '' : `data-depart="${esc(ride.depart_at)}"`}>${ride.finished_at ? '🏁 Przejazd zakończony' : countdown(ride.depart_at)}</div>
     <div class="sc-host">${mascotSvg({ size: 72, mood: past ? 'happy' : waiting.length ? 'alert' : 'happy' })}<div class="bubble">${bubble}</div></div>
     <div class="sc-lot">${riders}${ghosts}</div>
     <div class="sc-attr">Zdjęcie: Esri, Maxar, Earthstar Geographics</div>

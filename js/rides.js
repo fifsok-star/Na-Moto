@@ -17,6 +17,7 @@ import { rankLine } from './ranks.js';
 import { showRider } from './stickers.js';
 import { mountRidePois } from './ridepois.js';
 import { crewIds, myCrews, crewReady } from './crew.js';
+import { FINISH, canFinish, finishRide, startSurvey, placeSurvey, stopSurvey } from './survey.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -110,7 +111,7 @@ export async function openRide(id, tab = 'info') {
 export function closeRide(fromPop) {
   if ($('#ride').hidden) return;
   $('#ride').hidden = true;
-  R.unsub?.(); R.unsub = null;
+  R.unsub?.(); R.unsub = null; stopSurvey();
   if ($('#fly-full')) stopFlyover();
   R.offCrew?.(); R.offCrew = null; unwatch();
   try { R.map?.stop(); R.map?.remove(); } catch { /* już usunięta */ } R.map = null; propLayer = null;
@@ -148,7 +149,9 @@ function renderRide() {
       <div><b>${traceOf(route.geometry).bends}</b><span>zakrętów</span></div>
       <div><b>${n}${r.max_riders ? `<i>/${r.max_riders}</i>` : ''}</b><span>${n === 1 ? 'osoba' : 'ekipa'}</span></div>
     </div>` : ''}
-    ${confirmPanel(r, member, organizer)}
+    ${member && r.finished_at ? '<div id="ride-rating"></div>' : ''}
+    ${canFinish(r, uid) ? `<button class="btn primary block big" id="ride-finish">${ic('flag')} Zakończ przejazd</button>` : ''}
+    ${r.finished_at ? '' : confirmPanel(r, member, organizer)}
     ${!member ? `<button class="btn primary block big" id="ride-join" ${full ? 'disabled' : ''}>${full ? 'Brak wolnych miejsc' : `${ic('motorbike')} Dołączam!`}</button>` : ''}
     <div id="ride-map"></div>
     ${route ? `${legend()}<div id="ride-pois"></div><div id="ride-elev"><div class="sk" style="height:150px"></div></div>` : ''}
@@ -238,6 +241,7 @@ function renderRide() {
       sub: `${fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, ${r.meet_name}`.slice(0, 58), mascot: mascotSvg({ size: 220 }) }, { onSaved: () => toast('Obrazek zapisany') }).catch((e) => toast(errMsg(e), true)));
   }
   if (member) setupLive(r);
+  $('#ride-finish')?.addEventListener('click', () => finish(r));
   $('#ride-invite')?.addEventListener('click', () => openInvite(r));
   $('#nav-meet')?.addEventListener('click', () => {
     navigator.geolocation.getCurrentPosition(
@@ -344,13 +348,20 @@ function setupLive(r) {
 
 // ---------------- Chat ----------------
 const QUICK = ['Jestem na miejscu', 'Spóźnię się 10 min', 'Tankuję', 'Postój na kawę?', 'Wróciłem cało'];
+async function finish(r) {
+  const t = await finishRide(r); if (!t || R.ride?.id !== r.id) return;
+  if (isSharing(r.id)) stopSharing();
+  try { R.ride = await api.getRide(r.id); } catch { r.finished_at = t; }
+  renderRide(); setTab('chat');
+}
 function setupQuick(show) {
   const box = $('#quick-msgs');
   box.hidden = !show;
   if (!show) return;
-  box.innerHTML = `<button type="button" data-loc>${ic('map-pin')} Moja pozycja</button>` + QUICK.map((q) => `<button type="button">${q}</button>`).join('');
+  box.innerHTML = `${canFinish(R.ride, R.ctx.user.id) ? `<button type="button" data-end>${ic('flag')} Zakończ przejazd</button>` : ''}<button type="button" data-loc>${ic('map-pin')} Moja pozycja</button>` + QUICK.map((q) => `<button type="button">${q}</button>`).join('');
   box.onclick = (e) => {
     const b = e.target.closest('button'); if (!b || !R.ride) return;
+    if (b.dataset.end != null) { finish(R.ride); return; }
     const rideId = R.ride.id;
     if (b.dataset.loc == null) { api.sendMessage(rideId, R.ctx.user.id, b.textContent).catch((err) => toast(errMsg(err), true)); return; }
     navigator.geolocation?.getCurrentPosition((p) => api.sendMessage(rideId, R.ctx.user.id, `📍 Jestem tutaj: https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`).catch((err) => toast(errMsg(err), true)),
@@ -363,6 +374,7 @@ async function setupChat() {
   const box = $('#chat-msgs');
   const form = $('#chat-form');
   if (!isMember()) {
+    stopSurvey();
     box.innerHTML = `<div class="empty">${mascotSays('Czat jest tylko dla ekipy – dołącz do przejazdu, żeby pisać!', { mood: 'wink', cls: 'center' })}</div>`;
     form.hidden = true; setupQuick(false);
     return;
@@ -377,6 +389,7 @@ async function setupChat() {
     for (const m of msgs) lastDay = appendMsg(m, lastDay);
     box.dataset.lastDay = lastDay;
     scrollChat();
+    startSurvey(R.ride, R.ctx.user.id, R.names).then(() => { if ($('#survey')?.dataset.form === '1') scrollChat(); });
     if (R.tab === 'chat' || window.innerWidth >= 1100) markChatSeen(R.ride.id);
     const rideId = R.ride.id;
     R.unsub = api.subscribeMessages(rideId, async (m) => {
@@ -387,6 +400,12 @@ async function setupChat() {
         try { const fresh = await api.getRide(rideId); fresh.ride_participants.forEach((p) => { R.names[p.user_id] = p.profile?.display_name; R.avatars[p.user_id] = p.profile?.avatar || null; }); } catch { /* ok */ }
       }
       box.dataset.lastDay = appendMsg(m, box.dataset.lastDay || '');
+      placeSurvey();
+      // ktoś inny zakończył przejazd: odśwież przejazd i pokaż ankietę
+      if (m.body.startsWith(FINISH) && !R.ride.finished_at) {
+        try { const f = await api.getRide(rideId); if (f.finished_at && R.ride?.id === rideId) { R.ride = f; const tab = R.tab; renderRide(); setTab(tab); if (tab !== 'chat' && window.innerWidth < 1100) { R.unread = 1; $('#chat-badge').textContent = 1; $('#chat-badge').hidden = false; } } } catch { /* pojawi się po ponownym otwarciu */ }
+        return;
+      }
       if (R.tab !== 'chat' && window.innerWidth < 1100) { R.unread++; $('#chat-badge').textContent = R.unread; $('#chat-badge').hidden = false; }
       else { scrollChat(); markChatSeen(rideId); }
     });
@@ -404,7 +423,7 @@ function appendMsg(m, lastDay) {
   const bubble = `<div class="msg ${mine ? 'mine' : ''}">
     <div class="who">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
     <p>${linkify(esc(m.body))}</p></div>`;
-  box.insertAdjacentHTML('beforeend', `<div class="msg-row ${mine ? 'mine' : ''}" data-mid="${m.id}">${mine ? '' : avatarHtml(R.names[m.user_id], m.user_id, R.avatars[m.user_id], 28)}${bubble}</div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="msg-row ${mine ? 'mine' : ''}" data-mid="${m.id}"${m.body.startsWith(FINISH) ? ' data-finish' : ''}>${mine ? '' : avatarHtml(R.names[m.user_id], m.user_id, R.avatars[m.user_id], 28)}${bubble}</div>`);
   return day;
 }
 

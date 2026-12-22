@@ -148,3 +148,6 @@ Propozycje wypadów (głosowanie i przejazd dla całej ekipy) włącza `supabase
 
 ## Ekran nie gaśnie
 Ustawienia → Ekran. W nawigacji i przy udostępnianiu pozycji działa samo. Na iPhonie w aplikacji z ekranu początkowego wymaga iOS 18.4 lub nowszego.
+
+## Ankieta po przejeździe
+Zakończenie przejazdu i ocenę trasy (1–5) włącza `supabase/migrations/016_ankieta_po_przejezdzie.sql`.

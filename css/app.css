@@ -1083,3 +1083,17 @@ label.switch.rp-switch { background: var(--card); padding: 13px 16px; } label.sw
 .inv-crews { gap: 8px; margin-bottom: 14px; }
 .inv-all { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 999px; background: var(--bg2); color: var(--ok); font-weight: 600; }
 #awake-status { margin: 0; } #awake-status.ok { color: var(--ok); }
+
+/* zakończenie przejazdu i ankieta */
+#ride-finish { margin-bottom: 12px; } .quick-msgs [data-end] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.survey { align-self: stretch; margin: 8px 0; padding: 18px; border-radius: 24px; background: var(--card); display: grid; gap: 12px; max-width: 560px; width: 100%; margin-inline: auto; box-sizing: border-box; flex: none; }
+.survey h3 { margin: 0; font-size: 28px; line-height: 1.1; } .survey p { margin: 0; }
+.sv-rate { display: flex; justify-content: space-between; max-width: 340px; width: 100%; } .sv-rate button { width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--line); cursor: pointer; display: grid; place-items: center; transition: transform .2s var(--ease), color .2s; } .sv-rate button:active { transform: scale(.88); }
+.sv-rate .i { width: 40px; height: 40px; fill: currentColor; } .sv-rate .on, .sv-stars .on { color: var(--accent); }
+.sv-word { font-weight: 600; } .sv-more { display: grid; gap: 8px; } .sv-more[hidden] { display: none; } .sv-q { font-weight: 600; font-size: 14px; margin-top: 6px; }
+.sv-chips { display: flex; flex-wrap: wrap; gap: 6px; } .sv-chips button { min-height: 40px; padding: 0 14px; border: 2px solid transparent; border-radius: 999px; background: var(--bg2); color: var(--text); font: 500 14px Inter, sans-serif; cursor: pointer; } .sv-chips .on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg2)); }
+.sv-note-in { margin-top: 6px; } .sv-act .btn { flex: 1; }
+.sv-sum { display: flex; align-items: center; gap: 16px; } .sv-sum > span { display: grid; gap: 4px; } .sv-big { font: 700 54px/1 'Barlow Condensed', sans-serif; } .sv-big small { font-size: 24px; color: var(--muted); }
+.sv-stars { display: inline-flex; gap: 2px; color: var(--line); } .sv-stars .i { width: 22px; height: 22px; fill: currentColor; display: block; }
+.sv-line { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: baseline; font-size: 14px; } .sv-line > span { color: var(--muted); } .sv-line > div { display: flex; flex-wrap: wrap; gap: 6px; } .sv-tag { background: var(--bg2); border-radius: 999px; padding: 4px 10px; } .sv-tag b { color: var(--accent2); }
+.sv-note { overflow-wrap: anywhere; font-size: 15px; } .sv-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } .sv-info .sv-stars .i { width: 18px; height: 18px; }
