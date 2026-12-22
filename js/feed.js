@@ -5,6 +5,7 @@ import { avatarHtml } from './avatars.js';
 import { mascotSvg, mascotSays } from './mascot.js';
 import { bikeSvg } from './bikes.js';
 import { fmtKm, fmtTime } from './geo.js';
+import { garageAlerts } from './garage.js';
 import * as api from './supa.js';
 
 const F = { ctx: null, items: [], chats: [], rides: [], open: false, tab: 'feed', timer: null, refreshing: false };
@@ -115,6 +116,7 @@ export async function refresh() {
       t: p.created_at, icon: ic('shield-check'), who: p.display_name, id: p.id, av: p.avatar,
       text: `<b>${esc(p.display_name)}</b> czeka na zatwierdzenie konta`, sub: p.bike ? esc(p.bike) : '', go: { admin: true },
     }));
+    items.push(...garageAlerts());
     items.sort((a, b) => new Date(b.t) - new Date(a.t));
     F.items = items.slice(0, 60);
 
@@ -217,7 +219,8 @@ function renderPanel() {
 
 function go(target) {
   toggle(false);
-  if (target.admin) F.ctx.goView('admin');
+  if (target.garage) F.ctx.openGarage(target.garage);
+  else if (target.admin) F.ctx.goView('admin');
   else if (target.ride) { F.ctx.openRide(target.ride, target.tab || 'info'); if (target.confirm) setTimeout(() => F.ctx.askConfirm(target.ride), 600); }
 }
 

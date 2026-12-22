@@ -124,3 +124,6 @@ Po zmianie plików podbij `VERSION` w `sw.js`, żeby telefony pobrały nową wer
 W **SQL Editor** uruchom `supabase/migrations/009_ekipa_na_zywo.sql`. Pozycje idą prywatnym kanałem Realtime tylko do uczestników przejazdu i nie są zapisywane w bazie.
 
 Pogoda i wysokości: Open-Meteo (bez klucza, użytek niekomercyjny). Ikony: Lucide (ISC).
+
+## Garaż i kto prowadzi
+W **SQL Editor** uruchom `supabase/migrations/010_garaz.sql` (pojazdy, przebieg, serwis; każdy widzi tylko swoje) i `supabase/migrations/011_kto_prowadzi.sql` (prowadzący i zamykający grupę).

@@ -132,6 +132,7 @@ async function finish() {
   const lean = Math.round(T.lean);
   settings.set('stats', { km: Math.round(((st.km || 0) + T.dist / 1000) * 10) / 10, rides: (st.rides || 0) + 1, bends: (st.bends || 0) + T.bends, lean: Math.max(st.lean || 0, lean), h: Math.round(((st.h || 0) + T.moving / 3600) * 100) / 100 });
   document.dispatchEvent(new Event('statschange'));
+  document.dispatchEvent(new CustomEvent('tripdone', { detail: { km: T.dist / 1000 } }));
   await modal(`${mascotSays('Dobra jazda! Dopisuję do Twojego garażu.', { size: 92, cls: 'center' })}
     <h3 style="text-align:center">Koniec trasy</h3>
     <div class="big-stats"><div><b>${fmtKm(T.dist)}</b><span>przejechane</span></div><div><b>${fmtTime(T.moving)}</b><span>w ruchu</span></div><div><b>${T.bends}</b><span>zakrętów</span></div><div><b>${lean ? '~' + lean + '°' : '–'}</b><span>pochylenie</span></div></div>

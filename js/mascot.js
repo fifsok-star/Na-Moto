@@ -90,7 +90,9 @@ export function meetScene(ride) {
   const waiting = ps.filter((p) => !p.confirmed_at && p.user_id !== ride.organizer).map((p) => p.profile?.display_name).filter(Boolean);
   const free = ride.max_riders ? Math.max(0, ride.max_riders - ps.length) : 0;
   const past = new Date(ride.depart_at) < Date.now();
-  const order = [...ps].sort((a, b) => (a.user_id === ride.organizer ? -1 : b.user_id === ride.organizer ? 1 : 0));
+  // szyk jak na drodze: prowadzący na czele, zamykający na końcu
+  const pos = (p) => (p.user_id === ride.leader ? 0 : p.user_id === ride.sweep ? 3 : p.user_id === ride.organizer ? 1 : 2);
+  const order = [...ps].sort((a, b) => pos(a) - pos(b));
   const riders = order.map((p, i) => {
     const name = p.profile?.display_name || '?';
     const st = bikeStyle(p);
@@ -102,7 +104,7 @@ export function meetScene(ride) {
           ${org ? '<span class="sc-crown" title="Organizator">👑</span>' : conf ? '' : '<span class="sc-wait" title="Czeka na potwierdzenie">⏳</span>'}</div>
         ${bikeSvg(st.type, st.color)}
       </div>
-      <div class="sc-name">${esc(name)}</div>
+      <div class="sc-name ${p.user_id === ride.leader ? 'lead' : p.user_id === ride.sweep ? 'sweep' : ''}">${esc(name)}${p.user_id === ride.leader ? '<small>prowadzi</small>' : p.user_id === ride.sweep ? '<small>zamyka</small>' : ''}</div>
     </div>`;
   }).join('');
   const ghosts = Array.from({ length: Math.min(free, 2) }, (_, k) => `<div class="sc-rider ghost" style="--i:${ps.length + k}">

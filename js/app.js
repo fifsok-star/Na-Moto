@@ -14,9 +14,10 @@ import { brandOptions } from './intercom.js';
 import { mascotSays } from './mascot.js';
 import { initTheme } from './theme.js';
 import { traceSvg } from './trace.js';
+import { initGarage, openGarage } from './garage.js';
 import { initImporter } from './importer.js';
 import { initLive } from './live.js';
-import { initExtras, nextRide, renderGarage } from './extras.js';
+import { initExtras, nextRide } from './extras.js';
 initTheme();
 $('#pending-mascot').innerHTML = mascotSays('Grzeję silnik… admin zaraz Cię wpuści!', { mood: 'sleep', size: 90, cls: 'center' });
 $$('.install-guide').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); showInstallGuide(); }));
@@ -212,7 +213,7 @@ function startApp() {
   $('#app').hidden = false;
   if (S.started) return;
   S.started = true;
-  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), askConfirm: (id) => askConfirm(id),
+  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), openGarage: (id) => { go.vehicle = id; go('garage'); go.vehicle = null; }, askConfirm: (id) => askConfirm(id),
     editRoute: (ride, isOrg) => { go('plan'); editRideRoute(ride, isOrg); } };
   initSettings(ctx);
   initPlanner(ctx);
@@ -220,6 +221,7 @@ function startApp() {
   initLive(ctx);
   initExtras(ctx);
   initImporter(ctx);
+  initGarage(ctx);
   // na telefonie bez instalacji: raz pokaż instrukcję
   try {
     const k = 'nm_install_shown_' + S.user.id;
@@ -274,12 +276,13 @@ function go(view) {
   if (!$('#ride').hidden && !go.keepRide) closeRide();
   S.view = view;
   $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-  for (const v of ['plan', 'rides', 'routes', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;
+  for (const v of ['plan', 'rides', 'routes', 'garage', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;
   if (view === 'plan') { invalidate(); nextRide(); }
   if (view === 'rides') { loadRides(); refreshFeed(); }
   if (view === 'routes') loadRoutes();
   if (view === 'admin') loadAdmin();
-  if (view === 'profile') { renderGarage(); refreshPush(); refreshLocation(); }
+  if (view === 'garage') openGarage(go.vehicle);
+  if (view === 'profile') { refreshPush(); refreshLocation(); }
 }
 
 // ---------------- Moje trasy ----------------

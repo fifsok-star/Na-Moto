@@ -176,7 +176,8 @@ function renderRide() {
     <button class="btn block edit-route-btn" id="ride-import">${ic('import')} ${organizer ? 'Wgraj inną trasę' : 'Zaproponuj trasę z linku lub pliku'}</button>` : ''}
     <div id="proposals"></div>
     <div class="section-title">${ic('users')} Uczestnicy</div>
-    <div class="people">${r.ride_participants.map((p) => `<span class="person ${p.confirmed_at ? 'conf' : ''}">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${p.confirmed_at ? `${ic('circle-check')} ` : soon(r) ? `${ic('hourglass')} ` : ''}${esc(p.profile?.display_name || '?')}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
+    ${rolesCard(r, organizer)}
+    <div class="people">${r.ride_participants.map((p) => `<span class="person ${p.confirmed_at ? 'conf' : ''} ${p.user_id === r.leader ? 'lead' : ''}">${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 30)}<span>${p.confirmed_at ? `${ic('circle-check')} ` : soon(r) ? `${ic('hourglass')} ` : ''}${esc(p.profile?.display_name || '?')}${p.user_id === r.leader ? ' <span class="role lead">prowadzi</span>' : p.user_id === r.sweep ? ' <span class="role">zamyka</span>' : ''}${p.profile?.bike || p.profile?.intercom ? `<br><small class="muted">${esc([p.profile?.bike, intercomText(p.profile)].filter(Boolean).join(' · '))}</small>` : ''}</span></span>`).join('')}</div>
     <div class="stack" style="margin-top:16px">
       ${member
         ? (organizer ? `<button class="btn" id="ride-remind">${ic('megaphone')} Przypomnij uczestnikom</button>` : `<button class="btn danger-outline" id="ride-leave">${ic('octagon-x')} Wypisz mnie z przejazdu</button>`)
@@ -226,6 +227,7 @@ function renderRide() {
     const radiuses = pts.radiuses?.length === input.length ? pts.radiuses : input.map(() => 1500);
     startNav({ input, radiuses, prefs: { avoidHighways: true, avoidTolls: true }, title: r.title, people: member ? person : null });
   });
+  $('#ride-roles')?.addEventListener('click', () => editRoles(r));
   $('#ride-import')?.addEventListener('click', () => openImport({ title: organizer ? 'Wgraj inną trasę' : 'Zaproponuj trasę', before: () => { closeRide(); R.ctx.editRoute(r, organizer); } }));
   $('#ride-edit-route')?.addEventListener('click', () => { const ride = r; closeRide(); R.ctx.editRoute(ride, organizer); });
   loadProposals();
@@ -270,7 +272,7 @@ function renderRide() {
 }
 
 // ---------------- Ekipa na żywo ----------------
-const person = (id) => ({ name: R.names[id] || 'Uczestnik', avatar: R.avatars[id] || null });
+const person = (id) => ({ name: (R.names[id] || 'Uczestnik') + (id === R.ride?.leader ? ' · prowadzi' : id === R.ride?.sweep ? ' · zamyka' : ''), avatar: R.avatars[id] || null });
 function setupLive(r) {
   R.offCrew?.();
   watchRide(r.id, r.title);
@@ -358,7 +360,7 @@ function appendMsg(m, lastDay) {
   if (day !== lastDay) box.insertAdjacentHTML('beforeend', `<div class="day-sep">${esc(day)}</div>`);
   const mine = m.user_id === R.ctx.user.id;
   const bubble = `<div class="msg ${mine ? 'mine' : ''}">
-    <div class="who">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
+    <div class="whopick">${mine ? 'Ty' : esc(R.names[m.user_id] || 'Uczestnik')}<span class="when">${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</span></div>
     <p>${linkify(esc(m.body))}</p></div>`;
   box.insertAdjacentHTML('beforeend', `<div class="msg-row ${mine ? 'mine' : ''}" data-mid="${m.id}">${mine ? '' : avatarHtml(R.names[m.user_id], m.user_id, R.avatars[m.user_id], 28)}${bubble}</div>`);
   return day;
@@ -593,6 +595,40 @@ export async function askConfirm(rideId) {
     </div>`);
   if (res === 'yes') await confirm(r, true);
   else if (res === 'no') await leave(r);
+}
+
+// ---------------- Kto prowadzi, kto zamyka ----------------
+function rolesCard(r, organizer) {
+  const who = (id) => r.ride_participants.find((p) => p.user_id === id);
+  const L1 = who(r.leader), S1 = who(r.sweep);
+  if (!L1 && !S1 && !organizer) return '';
+  const slot = (p, t, icon) => `<div class="slot ${p ? '' : 'free'}">${p ? avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 44) : `<span class="slot-ic">${ic(icon)}</span>`}<div><small>${t}</small><b>${p ? esc(p.profile?.display_name || '?') : 'nie wybrano'}</b></div></div>`;
+  return `<div class="roles"><div class="slots">${slot(L1, 'Prowadzi grupę', /*ic*/ 'navigation')}${slot(S1, 'Zamyka grupę', /*ic*/ 'flag')}</div>
+    ${organizer ? `<button class="btn sm" id="ride-roles">${L1 || S1 ? 'Zmień' : 'Wybierz, kto prowadzi'}</button>` : ''}</div>`;
+}
+async function editRoles(r) {
+  const row = (name, val) => `<div class="whopick">${[{ user_id: '' }, ...r.ride_participants].map((p) => `<label><input type="radio" name="${name}" value="${esc(p.user_id)}" ${(val || '') === p.user_id ? 'checked' : ''}><span>${p.user_id ? `${avatarHtml(p.profile?.display_name, p.user_id, p.profile?.avatar, 28)} ${esc(p.profile?.display_name || '?')}` : 'Nikt'}</span></label>`).join('')}</div>`;
+  const has = (id) => (r.ride_participants.some((p) => p.user_id === id) ? id : '');
+  let lead = has(r.leader), sweep = has(r.sweep);
+  const res = await modal(`<h3>${ic('navigation')} Szyk na trasie</h3><div class="vis-label">Kto prowadzi grupę?</div>${row('lead', lead)}
+    <div class="vis-label">Kto zamyka grupę?</div>${row('sweep', sweep)}
+    <p class="small muted">Prowadzący jedzie pierwszy i zna trasę. Zamykający pilnuje, żeby nikt nie został z tyłu.</p>
+    <div class="modal-actions"><button class="btn" data-result="">Anuluj</button><button class="btn primary" data-result="ok">Zapisz</button></div>`, {
+    onOpen: (b) => b.querySelectorAll('.whopick input').forEach((x) => x.addEventListener('change', () => {
+      if (x.name === 'lead') lead = x.value; else sweep = x.value;
+      // jedna osoba nie może jechać jednocześnie na początku i na końcu
+      if (lead && lead === sweep) { const o = x.name === 'lead' ? 'sweep' : 'lead'; if (o === 'sweep') sweep = ''; else lead = ''; b.querySelector(`input[name="${o}"][value=""]`).checked = true; }
+    })) });
+  if (res !== 'ok') return;
+  const fields = { leader: lead || null, sweep: sweep || null };
+  if (fields.leader === (r.leader || null) && fields.sweep === (r.sweep || null)) return;
+  try {
+    await api.updateRide(r.id, fields); Object.assign(r, fields);
+    const n = (id) => r.ride_participants.find((p) => p.user_id === id)?.profile?.display_name;
+    const msg = [lead && `Prowadzi: ${n(lead)}`, sweep && `Zamyka: ${n(sweep)}`].filter(Boolean).join('. ');
+    if (msg) api.sendMessage(r.id, R.ctx.user.id, `🧭 ${msg}`).catch(() => {});
+    renderRide(); toast('Szyk zapisany');
+  } catch (e) { toast(/leader|sweep|column|permission/i.test(e.message || '') ? 'Wybór prowadzącego jeszcze nie działa: admin musi uruchomić w Supabase plik 011.' : errMsg(e), true, 6000); }
 }
 
 // ---------------- Nowy przejazd ----------------

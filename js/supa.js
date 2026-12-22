@@ -155,6 +155,27 @@ export async function routeShapes(ids) {
   return shapes;
 }
 
+// ---------- Garaż ----------
+export async function myVehicles(uid) {
+  const { data, error } = await sb.from('vehicles').select('*').eq('owner', uid).order('created_at');
+  if (error) throw error;
+  return data;
+}
+export async function addVehicle(v) {
+  const { data, error } = await sb.from('vehicles').insert(v).select().single();
+  if (error) throw error;
+  return data;
+}
+export async function saveVehicle(id, patch) {
+  const { data, error } = await sb.from('vehicles').update(patch).eq('id', id).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Nie zapisałem zmian. Odśwież garaż i spróbuj ponownie.');
+}
+export async function deleteVehicle(id) {
+  const { error } = await sb.from('vehicles').delete().eq('id', id);
+  if (error) throw error;
+}
+
 // ---------- Zaproszenia ----------
 export async function joinByCode(code) {
   const { data, error } = await sb.rpc('join_by_code', { code });
