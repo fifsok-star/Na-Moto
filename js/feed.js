@@ -6,6 +6,7 @@ import { mascotSvg, mascotSays } from './mascot.js';
 import { bikeSvg } from './bikes.js';
 import { fmtKm, fmtTime } from './geo.js';
 import { garageAlerts } from './garage.js';
+import { crewFeed } from './crew.js';
 import * as api from './supa.js';
 
 const F = { ctx: null, items: [], chats: [], rides: [], open: false, tab: 'feed', timer: null, refreshing: false };
@@ -53,6 +54,7 @@ export function initFeed(ctx) {
   refresh();
   F.timer = setInterval(refresh, 45000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  document.addEventListener('crewchange', () => { clearTimeout(F.ct); F.ct = setTimeout(refresh, 400); });
   let t;
   const soon = () => { clearTimeout(t); t = setTimeout(refresh, 800); };
   api.sb.channel('feed-live')
@@ -117,6 +119,7 @@ export async function refresh() {
       text: `<b>${esc(p.display_name)}</b> czeka na zatwierdzenie konta`, sub: p.bike ? esc(p.bike) : '', go: { admin: true },
     }));
     items.push(...garageAlerts());
+    items.push(...crewFeed());
     items.sort((a, b) => new Date(b.t) - new Date(a.t));
     F.items = items.slice(0, 60);
 
@@ -221,6 +224,7 @@ function go(target) {
   toggle(false);
   if (target.garage) F.ctx.openGarage(target.garage);
   else if (target.admin) F.ctx.goView('admin');
+  else if (target.crew) F.ctx.openCrew(target.crew, target.tab);
   else if (target.ride) { F.ctx.openRide(target.ride, target.tab || 'info'); if (target.confirm) setTimeout(() => F.ctx.askConfirm(target.ride), 600); }
 }
 

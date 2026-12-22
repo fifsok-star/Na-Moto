@@ -4,6 +4,7 @@ import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal
 import { initAuthUi, passwordProblems } from './authui.js';
 import { avatarHtml, photoToAvatar } from './avatars.js';
 import { HELMET_TYPES, PATTERNS, VISORS, HELMET_COLORS, helmetSvg, parseHelmet, helmetCode, randomHelmet } from './helmets.js';
+import { initCrew, openCrew, closeCrewChat } from './crew.js';
 import { initSos, openSos } from './sos.js';
 import { initMemories, forgetFiles } from './memories.js';
 import * as api from './supa.js';
@@ -215,7 +216,7 @@ function startApp() {
   $('#app').hidden = false;
   if (S.started) return;
   S.started = true;
-  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), openGarage: (id) => { go.vehicle = id; go('garage'); go.vehicle = null; }, askConfirm: (id) => askConfirm(id),
+  const ctx = { user: S.user, profile: S.profile, openRide: (id, tab) => openRide(id, tab), openInvite: (id) => openInviteById(id), goView: (v) => go(v), openCrew: (id, tab) => openCrew(id, tab), openGarage: (id) => { go.vehicle = id; go('garage'); go.vehicle = null; }, askConfirm: (id) => askConfirm(id),
     editRoute: (ride, isOrg) => { go('plan'); editRideRoute(ride, isOrg); } };
   initSettings(ctx);
   initPlanner(ctx);
@@ -225,6 +226,7 @@ function startApp() {
   initImporter(ctx);
   initGarage(ctx);
   initSos(ctx);
+  initCrew(ctx);
   initMemories(ctx);
   // na telefonie bez instalacji: raz pokaż instrukcję
   try {
@@ -273,12 +275,14 @@ function handleHash() {
     go('rides');
     openRide(m[1], /tab=chat/.test(h) ? 'chat' : 'info').then(() => { if (/confirm=1/.test(h)) askConfirm(m[1]); });
     history.replaceState(null, '', location.pathname);
-  } else if (h === '#sos') { openSos(); history.replaceState(null, '', location.pathname); }
+  } else if (/crew=[0-9a-f-]{36}/.test(h)) { openCrew(h.match(/crew=([0-9a-f-]{36})/)[1], /tab=chat/.test(h) ? 'chat' : ''); history.replaceState(null, '', location.pathname); }
+  else if (h === '#sos') { openSos(); history.replaceState(null, '', location.pathname); }
   else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
 }
 
 function go(view) {
   if (!$('#ride').hidden && !go.keepRide) closeRide();
+  closeCrewChat();
   S.view = view;
   $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
   for (const v of ['plan', 'rides', 'routes', 'garage', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;

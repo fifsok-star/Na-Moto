@@ -233,7 +233,8 @@
   <!-- PRZEJAZDY -->
   <div id="view-rides" class="view page" hidden>
     <header class="page-head"><h2>Przejazdy</h2><span class="row"><button class="btn sm primary" type="button" id="ride-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Nowy</button><button class="icon-btn" id="rides-refresh" aria-label="Odśwież"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><span class="bell-slot"></span></span></header>
-    <div class="seg" id="rides-when"><button type="button" data-p="0" class="on">Nadchodzące</button><button type="button" data-p="1">Wspomnienia</button></div>
+    <div class="seg" id="rides-when"><button type="button" data-p="0" class="on">Nadchodzące</button><button type="button" data-p="1">Wspomnienia</button><button type="button" data-p="2">Moja ekipa <i class="badge" id="crew-badge" hidden></i></button></div>
+    <div id="crew-box" hidden></div>
     <div id="rides-list" class="list"></div>
   </div>
 
@@ -358,7 +359,7 @@
   <nav class="tabbar">
     <div class="side-brand"><img src="icons/logo.svg" alt=""><span>Na Moto</span></div>
     <button data-view="plan" class="on"><span><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></span>Planuj</button>
-    <button data-view="rides"><span><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg></span>Przejazdy</button>
+    <button data-view="rides"><span><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg></span>Przejazdy<i class="badge" id="crew-tab-badge" hidden></i></button>
     <button data-view="routes"><span><svg class="i" aria-hidden="true"><use href="#i-route"/></svg></span>Trasy</button>
     <button data-view="garage"><span><svg class="i" aria-hidden="true"><use href="#i-warehouse"/></svg></span>Garaż</button>
     <button data-view="admin" hidden><span><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg></span>Admin<i class="badge" id="admin-badge" hidden></i></button>
@@ -387,6 +388,15 @@
       <input name="body" placeholder="Napisz wiadomość…" autocomplete="off" maxlength="2000">
       <button class="btn primary" type="submit" aria-label="Wyślij"><svg class="i" aria-hidden="true"><use href="#i-send-horizontal"/></svg></button>
     </form>
+  </div>
+</section>
+
+<!-- CZAT EKIPY -->
+<section id="crew-chat" class="overlay" hidden>
+  <header class="page-head"><button class="icon-btn" id="cc-close" aria-label="Wróć"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg></button><h2 id="cc-title">Moja ekipa</h2></header>
+  <div class="ride-pane chat">
+    <div id="cc-msgs" class="cc-msgs"></div>
+    <form id="cc-form" class="cc-form"><input name="body" placeholder="Napisz do ekipy…" autocomplete="off" maxlength="2000" aria-label="Wiadomość"><button class="btn primary" type="submit" aria-label="Wyślij"><svg class="i" aria-hidden="true"><use href="#i-send-horizontal"/></svg></button></form>
   </div>
 </section>
 

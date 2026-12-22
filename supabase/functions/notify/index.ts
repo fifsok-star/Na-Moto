@@ -54,6 +54,18 @@ async function build(table: string, id: string) {
     const when = new Date(r.depart_at).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", weekday: "long", hour: "2-digit", minute: "2-digit" });
     return { kind: "reminders", to: await members(id), title: `⏰ ${r.title} – ${when}`, body: `Zbiórka: ${r.meet_name}. Potwierdź w aplikacji, czy na pewno jedziesz 👉`, url: `#ride=${id}&confirm=1`, tag: `ride-${id}` };
   }
+  if (table === "crew_messages") {
+    const { data: m } = await sb.from("crew_messages").select("body, user_id, crew_id, crews(name)").eq("id", id).maybeSingle();
+    if (!m) return null;
+    const to = ((await sb.from("crew_members").select("user_id").eq("crew_id", m.crew_id).not("joined_at", "is", null)).data ?? []).map((x) => x.user_id).filter((u) => u !== m.user_id);
+    return { kind: "chat", to, title: `💬 ${(m as any).crews?.name ?? "Moja ekipa"}`, body: `${await name(m.user_id)}: ${m.body.slice(0, 140)}`, url: `#crew=${m.crew_id}&tab=chat`, tag: `crew-${m.crew_id}` };
+  }
+  if (table === "crew_members") {
+    const [crew, user] = id.split(":");
+    const { data: m } = await sb.from("crew_members").select("invited_by, joined_at, crews(name)").eq("crew_id", crew).eq("user_id", user).maybeSingle();
+    if (!m || m.joined_at || !m.invited_by) return null;
+    return { kind: "invites", to: [user], title: `👋 ${await name(m.invited_by)} zaprasza Cię do ekipy`, body: `„${(m as any).crews?.name ?? "Moja ekipa"}”. Stuknij, żeby dołączyć.`, url: `#crew=${crew}`, tag: `crewinv-${crew}` };
+  }
   if (table === "sos") {
     const { data: s } = await sb.from("sos").select("user_id, kind, note, created_at, resolved_at").eq("id", id).maybeSingle();
     if (!s || s.resolved_at || Date.now() - new Date(s.created_at).getTime() > 600e3) return null;

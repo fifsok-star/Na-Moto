@@ -16,6 +16,7 @@ import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js
 import { rankLine } from './ranks.js';
 import { showRider } from './stickers.js';
 import { mountRidePois } from './ridepois.js';
+import { showCrew, crewIds } from './crew.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -30,7 +31,7 @@ export function initRides(ctx) {
   R.ctx = ctx;
   $('#ride-new').addEventListener('click', newRide);
   $('#rides-refresh').addEventListener('click', loadRides);
-  $$('#rides-when button').forEach((b) => b.addEventListener('click', () => { R.past = b.dataset.p === '1'; $$('#rides-when button').forEach((x) => x.classList.toggle('on', x === b)); loadRides(); }));
+  $$('#rides-when button').forEach((b) => b.addEventListener('click', () => { R.past = b.dataset.p === '1'; const crew = b.dataset.p === '2'; showCrew(crew); $('#rides-list').hidden = crew; $$('#rides-when button').forEach((x) => x.classList.toggle('on', x === b)); if (!crew) loadRides(); }));
   $('#ride-close').addEventListener('click', closeRide);
   $$('#ride-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('#chat-form').addEventListener('submit', sendChat);
@@ -407,7 +408,7 @@ function appendMsg(m, lastDay) {
   return day;
 }
 
-function linkify(s) {
+export function linkify(s) {
   return s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 }
 
@@ -438,7 +439,9 @@ export async function openInvite(ride) {
     [users, invited] = await Promise.all([api.approvedUsers(), api.rideInvites(ride.id)]);
     members = (ride.ride_participants || []).map((p) => p.user_id);
   } catch { /* lista osób opcjonalna */ }
-  const others = users.filter((u) => u.id !== uid && !members.includes(u.id));
+  const crew = crewIds();
+  const others = users.filter((u) => u.id !== uid && !members.includes(u.id)).sort((a, b) => crew.has(b.id) - crew.has(a.id));
+  const crewFree = others.filter((u) => crew.has(u.id) && !invited.includes(u.id));
   const picked = new Set();
   const res = await modal(`<h3>${ic('mail')} Zaproś na przejazd</h3>
     <p class="small muted" style="margin:-6px 0 10px">${ride.visibility === 'link'
@@ -452,7 +455,7 @@ export async function openInvite(ride) {
       <a class="btn sm" href="mailto:?subject=${encodeURIComponent('Zaproszenie: ' + ride.title)}&body=${encodeURIComponent(text + '\n' + link)}">E-mail</a>
     </div>
     <p class="small muted">Kto nie ma jeszcze konta, założy je z linku – po zatwierdzeniu przez admina od razu trafi do tego przejazdu.</p>
-    ${others.length ? `<div class="section-title" style="margin-top:12px">${ic('users')} Zaproś z aplikacji</div>
+    ${others.length ? `<div class="section-title" style="margin-top:12px">${ic('users')} Zaproś z aplikacji</div>${crewFree.length ? `<button type="button" class="btn block" id="inv-crew">${ic('users')} Zaznacz moją ekipę (${crewFree.length})</button>` : ''}
       <div class="inv-list">${others.map((u) => `<label class="inv-user ${invited.includes(u.id) ? 'done' : ''}">
         ${avatarHtml(u.display_name, u.id, u.avatar, 34)}<span><b>${esc(u.display_name)}</b>${u.bike ? `<small>${esc(u.bike)}</small>` : ''}</span>
         ${invited.includes(u.id) ? '<span class="tag">zaproszony</span>' : `<input type="checkbox" data-u="${u.id}">`}</label>`).join('')}</div>` : ''}
@@ -467,6 +470,7 @@ export async function openInvite(ride) {
         if (navigator.share) { try { await navigator.share({ title: ride.title, text, url: link }); } catch { /* anulowano */ } }
         else { try { await navigator.clipboard.writeText(text + ' ' + link); toast('Skopiowano zaproszenie – wklej je znajomym'); } catch { /* brak */ } }
       });
+      $('#inv-crew', body)?.addEventListener('click', () => $$('[data-u]', body).forEach((c) => { if (crew.has(c.dataset.u) && !c.checked) c.click(); }));
       $$('[data-u]', body).forEach((c) => c.addEventListener('change', () => {
         if (c.checked) picked.add(c.dataset.u); else picked.delete(c.dataset.u);
         const b = $('#inv-send', body); if (b) { b.disabled = !picked.size; b.textContent = picked.size ? `Wyślij zaproszenia (${picked.size})` : 'Wyślij zaproszenia'; }
