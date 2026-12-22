@@ -233,8 +233,7 @@
   <!-- PRZEJAZDY -->
   <div id="view-rides" class="view page" hidden>
     <header class="page-head"><h2>Przejazdy</h2><span class="row"><button class="btn sm primary" type="button" id="ride-new"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg> Nowy</button><button class="icon-btn" id="rides-refresh" aria-label="Odśwież"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button><span class="bell-slot"></span></span></header>
-    <div class="seg" id="rides-when"><button type="button" data-p="0" class="on">Nadchodzące</button><button type="button" data-p="1">Wspomnienia</button><button type="button" data-p="2">Moja ekipa <i class="badge" id="crew-badge" hidden></i></button></div>
-    <div id="crew-box" hidden></div>
+    <div class="seg" id="rides-when"><button type="button" data-p="0" class="on">Nadchodzące</button><button type="button" data-p="1">Wspomnienia</button></div>
     <div id="rides-list" class="list"></div>
   </div>
 
@@ -242,6 +241,12 @@
   <div id="view-routes" class="view page" hidden>
     <header class="page-head"><h2>Moje trasy</h2><span class="row"><button class="btn sm" type="button" data-import><svg class="i" aria-hidden="true"><use href="#i-import"/></svg> Importuj</button><span class="bell-slot"></span></span></header>
     <div id="routes-list" class="list"></div>
+  </div>
+
+  <!-- MOJA EKIPA -->
+  <div id="view-crew" class="view page" hidden>
+    <header class="page-head"><h2>Moja ekipa</h2><span class="row"><span class="bell-slot"></span></span></header>
+    <div id="crew-box"></div>
   </div>
 
   <!-- GARAŻ -->
@@ -264,6 +269,7 @@
   <!-- USTAWIENIA -->
   <div id="view-profile" class="view page" hidden>
     <header class="page-head"><h2>Ustawienia</h2><span class="bell-slot"></span></header>
+    <button type="button" class="btn block" id="admin-open" hidden><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg> Konta użytkowników <i class="badge" id="admin-badge3" hidden></i></button>
 
     <form id="profile-form" class="card stack">
       <h3><svg class="i" aria-hidden="true"><use href="#i-user"/></svg> Profil</h3>
@@ -359,11 +365,12 @@
   <nav class="tabbar">
     <div class="side-brand"><img src="icons/logo.svg" alt=""><span>Na Moto</span></div>
     <button data-view="plan" class="on"><span><svg class="i" aria-hidden="true"><use href="#i-map"/></svg></span>Planuj</button>
-    <button data-view="rides"><span><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg></span>Przejazdy<i class="badge" id="crew-tab-badge" hidden></i></button>
+    <button data-view="rides"><span><svg class="i" aria-hidden="true"><use href="#i-motorbike"/></svg></span>Przejazdy</button>
+    <button data-view="crew"><span><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>Ekipa<i class="badge" id="crew-tab-badge" hidden></i></button>
     <button data-view="routes"><span><svg class="i" aria-hidden="true"><use href="#i-route"/></svg></span>Trasy</button>
     <button data-view="garage"><span><svg class="i" aria-hidden="true"><use href="#i-warehouse"/></svg></span>Garaż</button>
     <button data-view="admin" hidden><span><svg class="i" aria-hidden="true"><use href="#i-shield-check"/></svg></span>Admin<i class="badge" id="admin-badge" hidden></i></button>
-    <button data-view="profile"><span><svg class="i" aria-hidden="true"><use href="#i-settings-2"/></svg></span>Ustawienia</button>
+    <button data-view="profile"><span><svg class="i" aria-hidden="true"><use href="#i-settings-2"/></svg></span>Ustawienia<i class="badge" id="admin-badge2" hidden></i></button>
     <button class="side-theme theme-quick-side" type="button" aria-label="Tryb jasny/ciemny"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
     <div class="side-bell bell-slot"></div>
   </nav>

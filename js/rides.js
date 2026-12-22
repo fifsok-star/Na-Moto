@@ -16,7 +16,7 @@ import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js
 import { rankLine } from './ranks.js';
 import { showRider } from './stickers.js';
 import { mountRidePois } from './ridepois.js';
-import { showCrew, crewIds } from './crew.js';
+import { crewIds } from './crew.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -31,7 +31,7 @@ export function initRides(ctx) {
   R.ctx = ctx;
   $('#ride-new').addEventListener('click', newRide);
   $('#rides-refresh').addEventListener('click', loadRides);
-  $$('#rides-when button').forEach((b) => b.addEventListener('click', () => { R.past = b.dataset.p === '1'; const crew = b.dataset.p === '2'; showCrew(crew); $('#rides-list').hidden = crew; $$('#rides-when button').forEach((x) => x.classList.toggle('on', x === b)); if (!crew) loadRides(); }));
+  $$('#rides-when button').forEach((b) => b.addEventListener('click', () => { R.past = b.dataset.p === '1'; $$('#rides-when button').forEach((x) => x.classList.toggle('on', x === b)); loadRides(); }));
   $('#ride-close').addEventListener('click', closeRide);
   $$('#ride-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('#chat-form').addEventListener('submit', sendChat);

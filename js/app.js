@@ -4,7 +4,7 @@ import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal
 import { initAuthUi, passwordProblems } from './authui.js';
 import { avatarHtml, photoToAvatar } from './avatars.js';
 import { HELMET_TYPES, PATTERNS, VISORS, HELMET_COLORS, helmetSvg, parseHelmet, helmetCode, randomHelmet } from './helmets.js';
-import { initCrew, openCrew, closeCrewChat } from './crew.js';
+import { initCrew, showCrew, openCrew, closeCrewChat } from './crew.js';
 import { initSos, openSos } from './sos.js';
 import { initMemories, forgetFiles } from './memories.js';
 import * as api from './supa.js';
@@ -240,6 +240,7 @@ function startApp() {
   $$('.tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
   if (S.profile.is_admin) {
     $('.tabbar [data-view="admin"]').hidden = false;
+    $('#admin-open').hidden = false; $('#admin-open').addEventListener('click', () => go('admin'));
     refreshAdminBadge();
     api.sb.channel('admin-profiles')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'profiles' }, refreshAdminBadge)
@@ -285,9 +286,11 @@ function go(view) {
   closeCrewChat();
   S.view = view;
   $$('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
-  for (const v of ['plan', 'rides', 'routes', 'garage', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;
+  $('.tabbar [data-view="profile"]').classList.toggle('sub', view === 'admin');
+  for (const v of ['plan', 'rides', 'crew', 'routes', 'garage', 'admin', 'profile']) $('#view-' + v).hidden = v !== view;
   if (view === 'plan') { invalidate(); nextRide(); }
   if (view === 'rides') { loadRides(); refreshFeed(); }
+  showCrew(view === 'crew');
   if (view === 'routes') loadRoutes();
   if (view === 'admin') loadAdmin();
   if (view === 'garage') openGarage(go.vehicle);
@@ -335,9 +338,8 @@ async function refreshAdminBadge() {
   try {
     const users = await api.listUsers();
     const n = users.filter((u) => u.status === 'pending').length;
-    const b = $('#admin-badge');
-    b.textContent = n;
-    b.hidden = !n;
+    // na telefonie konta są w Ustawieniach, więc licznik jest też tam
+    ['#admin-badge', '#admin-badge2', '#admin-badge3'].forEach((s) => { const b = $(s); b.textContent = n; b.hidden = !n; });
     if (S.view === 'admin') renderAdmin(users);
   } catch { /* cisza */ }
 }

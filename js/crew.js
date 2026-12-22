@@ -64,7 +64,7 @@ async function load() {
 
 function badge() {
   const n = invites().length + joined().reduce((a, c) => a + unread(c), 0);
-  ['#crew-badge', '#crew-tab-badge'].forEach((s) => { const b = $(s); if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; } });
+  ['#crew-tab-badge'].forEach((s) => { const b = $(s); if (b) { b.textContent = n > 99 ? '99+' : n; b.hidden = !n; } });
 }
 
 /** Pozycje do dzwonka: zaproszenia i ostatnia nieprzeczytana wiadomość */
@@ -74,7 +74,7 @@ export function crewFeed() {
 }
 
 // ---------------- Widok ----------------
-export function showCrew(on) { C.visible = on; $('#crew-box').hidden = !on; if (on) { if (!C.loaded) $('#crew-box').innerHTML = loading('Wczytuję ekipę…'); else render(); load(); } }
+export function showCrew(on) { C.visible = on; if (on) { if (!C.loaded) $('#crew-box').innerHTML = loading('Wczytuję ekipę…'); else render(); load(); } }
 const person = (m, c) => `<button type="button" class="person ${m.joined_at ? 'conf' : 'wait'}" data-u="${esc(m.user_id)}">${avatarHtml(m.profile?.display_name, m.user_id, m.profile?.avatar, 34)}<span>${esc(m.profile?.display_name || '?')}${m.user_id === c.owner ? ' <span class="role">założyciel</span>' : ''}${m.joined_at ? (rankLine(m.profile?.settings) ? `<br><small class="rk-line">${esc(rankLine(m.profile.settings))}</small>` : '') : '<br><small class="muted">zaproszony</small>'}</span></button>`;
 
 function render() {
@@ -162,7 +162,7 @@ async function addFriends(crew) {
 
 // ---------------- Czat ----------------
 export async function openCrew(id, tab) {
-  C.ctx.goView('rides'); $('#rides-when [data-p="2"]').click();
+  C.ctx.goView('crew');
   if (!C.list.some((c) => c.id === id)) await load();
   if (joined().some((c) => c.id === id)) { C.cur = id; render(); if (tab === 'chat') openCrewChat(id); }
 }

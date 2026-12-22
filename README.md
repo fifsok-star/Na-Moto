@@ -140,4 +140,6 @@ W **SQL Editor** uruchom `supabase/migrations/013_wspomnienia.sql`. Tworzy tabel
 Flagi na kufrze: [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).
 
 ## Moja ekipa
+Zakładka **Ekipa** na dolnym pasku. Na telefonie zarządzanie kontami (admin) jest w **Ustawieniach → Konta użytkowników**, na komputerze zostaje w menu z boku.
+
 W **SQL Editor** uruchom `supabase/migrations/014_moja_ekipa.sql`, a w **Edge Functions → notify** podmień kod na aktualny i kliknij **Deploy** (powiadomienia o zaproszeniach i czacie ekipy).
