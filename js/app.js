@@ -1,4 +1,5 @@
 // Na Moto – główny plik: logowanie, nawigacja, zapisane trasy, admin, profil
+import { initViewport } from './viewport.js';
 import { ic } from './icons.js';
 import { $, $$, esc, toast, errMsg, winkles, fmtDate, loading, confirmBox, modal } from './ui.js';
 import { initAuthUi, passwordProblems } from './authui.js';
@@ -281,13 +282,14 @@ function handleHash() {
   else if (h === '#admin' && S.profile.is_admin) { go('admin'); history.replaceState(null, '', location.pathname); }
 }
 
-// klawiatura na telefonie: czat zajmuje tylko widoczną część ekranu
+initViewport();
+// klawiatura na telefonie: czat i okna zajmują tylko widoczną część ekranu
 if (window.visualViewport) {
   const vv = window.visualViewport, root = document.documentElement;
   const fit = () => {
     const chat = !$('#crew-chat').hidden || (!$('#ride').hidden && !$('#ride-chat').hidden);
-    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '') && !!document.activeElement.closest('.chat');
-    const open = chat && typing && matchMedia('(pointer: coarse)').matches && screen.height - vv.height * vv.scale > 200;
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '') && !!document.activeElement.closest('.chat, .modal');
+    const open = (chat || !$('#modal').hidden) && typing && matchMedia('(pointer: coarse)').matches && screen.height - vv.height * vv.scale > 200;
     root.classList.toggle('kb-open', open);
     if (open) { const old = root.style.getPropertyValue('--vv-h'); root.style.setProperty('--vv-top', `${vv.offsetTop}px`); root.style.setProperty('--vv-h', `${vv.height}px`); if (old !== `${vv.height}px`) $$('#cc-msgs, #chat-msgs').forEach((b) => { b.scrollTop = b.scrollHeight; }); }
   };

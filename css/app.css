@@ -1097,3 +1097,4 @@ label.switch.rp-switch { background: var(--card); padding: 13px 16px; } label.sw
 .sv-stars { display: inline-flex; gap: 2px; color: var(--line); } .sv-stars .i { width: 22px; height: 22px; fill: currentColor; display: block; }
 .sv-line { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: baseline; font-size: 14px; } .sv-line > span { color: var(--muted); } .sv-line > div { display: flex; flex-wrap: wrap; gap: 6px; } .sv-tag { background: var(--bg2); border-radius: 999px; padding: 4px 10px; } .sv-tag b { color: var(--accent2); }
 .sv-note { overflow-wrap: anywhere; font-size: 15px; } .sv-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } .sv-info .sv-stars .i { width: 18px; height: 18px; }
+.kb-open .modal { top: var(--vv-top, 0px); bottom: auto; height: var(--vv-h, 100%); } .kb-open .modal-card { max-height: 100%; padding-bottom: 18px; }

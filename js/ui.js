@@ -1,4 +1,5 @@
 // Drobne narzędzia interfejsu
+import { dropKeyboard } from './viewport.js';
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
@@ -38,7 +39,7 @@ export function modal(html, { onOpen } = {}) {
   body.innerHTML = html;
   m.hidden = false;
   return new Promise((resolve) => {
-    const close = (v) => { m.hidden = true; m.removeEventListener('click', onClick); resolve(v); };
+    const close = (v) => { dropKeyboard(m); m.hidden = true; m.removeEventListener('click', onClick); resolve(v); };
     const onClick = (e) => {
       if (e.target === m) return close(null);
       const b = e.target.closest('[data-result]');
