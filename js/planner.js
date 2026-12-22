@@ -13,6 +13,7 @@ import * as settings from './settings.js';
 import { REQ } from './intercom.js';
 import { startNav } from './nav.js';
 import { drawTrace, traceOf, legend, shareCard } from './trace.js';
+import { mountMemories, flyPhotos } from './memories.js';
 import { rideWeather, weatherHtml, elevation, elevationHtml, bindElevation } from './weather.js';
 import { startFlyover, stopFlyover } from './flyover.js';
 import { bikeStyle, mascotSvg } from './mascot.js';
@@ -494,6 +495,7 @@ function renderSheet() {
       <button id="ex-img">${ic('image-down')}<span>Obrazek</span></button>
       ${P.editRide ? '' : `<button id="save-route" class="${P.saved ? 'on' : ''}">${ic(P.saved ? /*ic*/'check' : 'star')}<span>${P.saved ? 'Zapisana' : 'Zapisz'}</span></button>`}
     </div>
+    ${P.saved?.id && !P.editRide ? '<div id="route-mem"></div>' : ''}
     ${legend()}
     <div id="elev-box" class="sk-box"></div>
     <div class="section-title"><span>${ic('cloud-sun')} Pogoda na trasie</span></div>
@@ -506,6 +508,8 @@ function renderSheet() {
     </div>
     <div id="poi-list">${P.pois.length ? '' : loading('Szukam ciekawych miejsc wzdłuż trasy…')}</div>`;
   openSheet(html);
+  P.shots = [];
+  if (P.saved?.id && !P.editRide) mountMemories($('#route-mem'), { route: P.saved.id, coords: r.coords }, P.routeLayer, (l) => { P.shots = l; });
 
   $$('.variant').forEach((b) => b.addEventListener('click', () => select(+b.dataset.v)));
   $('#close-route').addEventListener('click', () => resetPlan(true));
@@ -527,7 +531,7 @@ function renderSheet() {
     $('#view-plan').classList.add('flying');
     P.map.invalidateSize();
     startFlyover(P.map, r.coords, { color: bikeStyle(P.ctx.profile).color,
-      pois: (P.addedPois.length ? P.addedPois : P.pois.filter((p) => p.off < 1200)).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon })),
+      pois: [...flyPhotos(P.shots), ...(P.addedPois.length ? P.addedPois : P.pois.filter((p) => p.off < 1200)).map((p) => ({ id: p.id, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon }))],
       onEnd: () => { $('#view-plan').classList.remove('flying'); if (P.results.length) fitRoute(); } });
   });
   $('#fuel-find')?.addEventListener('click', () => { P.poiFilter = 'fuel'; $(`#poi-filter [data-f="fuel"]`)?.click(); $('#poi-filter')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });

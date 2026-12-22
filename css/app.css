@@ -979,3 +979,22 @@ label.g-drop { position: relative; aspect-ratio: 16 / 8; border-radius: 20px; ba
 @keyframes sos-ring { from { opacity: .7; } to { transform: scale(2.6); opacity: 0; } }
 @media (min-width: 900px) { #sos[data-v=list] { flex-direction: row; } #sos-map { flex: 1; height: 100%; } #sos-cards { flex: 0 0 420px; max-height: none; margin: 0; align-content: start; padding-top: 76px; } .nav-sos { bottom: 30px; } }
 body:has(#sos) #toast { bottom: auto; top: calc(74px + var(--safe-t)); }
+
+/* wspomnienia: zdjęcia z trasy */
+#rides-when { margin-bottom: 14px; }
+.mem-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.mem-grid button { position: relative; padding: 0; border: 0; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--card2); cursor: pointer; } .mem-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mem-grid button > i { position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #0B0C0Fcc; color: #FFB547; } .mem-grid i .i { width: 15px; height: 15px; }
+.mem-empty { margin: 0 0 10px; } .mem-add { flex-direction: row; color: var(--text); cursor: pointer; margin-bottom: 12px; position: relative; } .mem-add input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; } .mem-add:focus-within { outline: 3px solid var(--accent2); outline-offset: 2px; } .mem-add.busy { opacity: .75; cursor: progress; } .ride-pane .mem-add { background: var(--card); }
+.mem-mark { width: 0 !important; height: 0 !important; } .mem-mark img { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; object-fit: cover; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 3px 10px #0009; }
+.rc-cover { width: 92px; align-self: stretch; object-fit: cover; flex: none; order: -1; } .ride-card.has-cover .rc-trace { display: none; }
+#mem-view { position: fixed; inset: 0; z-index: 3300; background: #000; color: #fff; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; animation: fadeIn .2s; }
+.mv-img { position: absolute; inset: 0; } .mv-bg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(28px) brightness(.4); } .mv-main { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .mv-img.play .mv-main { animation: mv-zoom 5s linear both, fadeIn .6s both; }
+@keyframes mv-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+.mv-top { position: absolute; top: calc(12px + var(--safe-t)); left: 16px; right: 14px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000; } #mem-view .icon-btn { background: #0B0C0Fb0; color: #fff; border-color: transparent; }
+.mv-prev, .mv-next { position: absolute; top: 50%; margin-top: -22px; } .mv-prev { left: 10px; } .mv-next { right: 10px; }
+.mv-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 16px calc(18px + var(--safe-b)); background: linear-gradient(#0000, #000c 55%); display: grid; gap: 8px; } .mv-cap b { font: 700 26px/1.1 var(--disp); overflow-wrap: anywhere; } .mv-cap small { font-size: 13.5px; }
+.mv-edit { display: flex; gap: 8px; } .mv-edit input { flex: 1; min-width: 0; user-select: text; -webkit-user-select: text; background: #0B0C0Fb0; color: #fff; border-color: #fff5; } .mv-edit .btn { background: #23262Fdd; color: #fff; } .mv-edit .btn.danger { color: #FF8A8A; }
+#mem-pin { position: fixed; inset: 0; z-index: 3400; background: var(--bg); display: flex; flex-direction: column; } .mp-map { flex: 1; } .mp-bar { padding: 14px 16px calc(16px + var(--safe-b)); display: grid; gap: 4px; } .mp-bar b { font: 700 24px var(--disp); } .mp-bar small { color: var(--muted); } .mp-bar .row { margin-top: 10px; } .mp-bar .btn { flex: 1; }
+body:has(#mem-view) #toast, body:has(#mem-pin) #toast { bottom: auto; top: calc(74px + var(--safe-t)); }
+.fly-poi:has(.fly-photo) { padding: 6px 6px 10px; border-radius: 22px; text-align: center; } .fly-photo { display: block; width: 210px; height: 158px; object-fit: cover; border-radius: 17px; margin-bottom: 8px; }

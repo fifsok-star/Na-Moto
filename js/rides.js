@@ -12,6 +12,7 @@ import { createMap, guardMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
 import { CATEGORIES } from './pois.js';
 import { fmtKm, fmtTime } from './geo.js';
+import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -26,6 +27,7 @@ export function initRides(ctx) {
   R.ctx = ctx;
   $('#ride-new').addEventListener('click', newRide);
   $('#rides-refresh').addEventListener('click', loadRides);
+  $$('#rides-when button').forEach((b) => b.addEventListener('click', () => { R.past = b.dataset.p === '1'; $$('#rides-when button').forEach((x) => x.classList.toggle('on', x === b)); loadRides(); }));
   $('#ride-close').addEventListener('click', closeRide);
   $$('#ride-tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('#chat-form').addEventListener('submit', sendChat);
@@ -36,7 +38,12 @@ export async function loadRides() {
   const box = $('#rides-list');
   box.innerHTML = loading('Wczytuję przejazdy…');
   try {
-    const rides = await api.listRides();
+    const past0 = R.past, rides = past0 ? await api.pastRides(R.ctx.user.id) : await api.listRides();
+    if (past0 !== R.past) return;
+    if (!rides.length && past0) {
+      box.innerHTML = `<div class="empty">${mascotSays('Tu trafią przejazdy, na których byłeś. Razem ze zdjęciami!', { mood: 'wink', cls: 'center' })}</div>`;
+      return;
+    }
     if (!rides.length) {
       box.innerHTML = `<div class="empty">${mascotSays('Pusto na parkingu… Zaplanuj trasę i zaproś ekipę!', { mood: 'sleep', cls: 'center' })}
         <p>Wyznacz trasę w „Planuj” i kliknij „Utwórz wspólny przejazd”.</p></div>`;
@@ -49,13 +56,13 @@ export async function loadRides() {
       const joined = r.ride_participants?.some((p) => p.user_id === uid);
       const full = r.max_riders && n >= r.max_riders;
       const past = d < new Date();
-      const state = past ? '<span class="tag past">w trasie</span>' : joined ? `<span class="tag">${ic('check')} jedziesz</span>` : full ? '<span class="tag full">brak miejsc</span>' : '<span class="tag open">dołącz</span>';
-      const day = d.toDateString() === new Date().toDateString() ? 'Dziś' : d.toDateString() === new Date(Date.now() + 86400e3).toDateString() ? 'Jutro'
+      const state = past0 ? '<span class="tag past" data-mem hidden></span>' : past ? '<span class="tag past">w trasie</span>' : joined ? `<span class="tag">${ic('check')} jedziesz</span>` : full ? '<span class="tag full">brak miejsc</span>' : '<span class="tag open">dołącz</span>';
+      const day = past0 ? d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) : d.toDateString() === new Date().toDateString() ? 'Dziś' : d.toDateString() === new Date(Date.now() + 86400e3).toDateString() ? 'Jutro'
         : d.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'short' });
       return `<article class="ride-card rich" data-id="${r.id}" tabindex="0" style="--i:${Math.min(i, 8)}">
         <div class="rc-trace" data-shape="${r.route_id || ''}"></div>
         <div class="body">
-          <div class="rc-when"><b>${esc(day)}</b> ${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}${r.visibility === 'link' ? ` <span class="rc-lock" title="Przejazd prywatny">${ic('lock')} prywatny</span>` : ''}</div>
+          <div class="rc-when"><b>${esc(day)}</b> ${past0 ? '' : d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}${r.visibility === 'link' ? ` <span class="rc-lock" title="Przejazd prywatny">${ic('lock')} prywatny</span>` : ''}</div>
           <h3>${esc(r.title)}</h3>
           <div class="meta"><span>${ic('map-pin')} ${esc(r.meet_name)}</span></div>
           ${r.route ? `<div class="meta"><span>${fmtKm(r.route.distance_m)}</span><span>${fmtTime(r.route.duration_s)}</span>${r.route.winkle ? winkles(+r.route.winkle) : ''}</div>` : ''}
@@ -64,6 +71,7 @@ export async function loadRides() {
         </div></article>`;
     }).join('');
     api.routeShapes(rides.map((r) => r.route_id)).then((m) => $$('[data-shape]', box).forEach((el) => { const g = m.get(el.dataset.shape); if (g) el.innerHTML = traceSvg(g, { w: 110, h: 130, pad: 14 }); })).catch(() => {});
+    if (past0) rideCovers(rides.map((r) => r.id)).then((m) => $$('.ride-card', box).forEach((c) => { const v = m.get(c.dataset.id); if (!v) return; const t = $('[data-mem]', c); t.hidden = false; t.innerHTML = `${ic('images')} ${v.n}`; $('.rc-trace', c).insertAdjacentHTML('afterend', `<img class="rc-cover" src="${esc(v.src)}" alt="">`); c.classList.add('has-cover'); })).catch(() => {});
     $$('.ride-card', box).forEach((c) => { c.addEventListener('click', () => openRide(c.dataset.id)); c.addEventListener('keydown', (e) => { if (e.key === 'Enter') openRide(c.dataset.id); }); });
   } catch (e) {
     box.innerHTML = `<div class="notice">${esc(errMsg(e))}</div>`;
@@ -151,6 +159,7 @@ function renderRide() {
     </div>
     <div class="section-title"><span>${ic('cloud-sun')} Pogoda w dniu wyjazdu</span></div>
     <div id="ride-wx"><div class="sk" style="height:118px"></div></div>` : ''}
+    ${route && member ? '<div id="ride-mem"></div>' : ''}
     <div class="ride-gap"></div>
     <div class="card stack">
       <span class="vis-badge ${r.visibility === 'link' ? 'private' : 'public'}">${r.visibility === 'link' ? `${ic('lock')} PRZEJAZD PRYWATNY` : `${ic('globe')} PRZEJAZD PUBLICZNY`}</span>
@@ -208,11 +217,13 @@ function renderRide() {
   L.marker([r.meet_lat, r.meet_lon], { icon: pinIcon('meet') }).bindTooltip('Zbiórka: ' + esc(r.meet_name)).addTo(layer);
 
   if (route) {
+    let shots = [];
+    if (member) mountMemories($('#ride-mem'), { ride: r.id, coords: route.geometry, title: r.title }, R.map, (l) => { shots = l; });
     loadRideElevation(r.id, route, R.map);
     rideWeather(route.geometry, route.duration_s, r.depart_at).then((w) => { const b = $('#ride-wx'); if (b && R.ride?.id === r.id) { b.innerHTML = weatherHtml(w); if (w.state === 'past') b.previousElementSibling.remove(); } })
       .catch(() => { const b = $('#ride-wx'); if (b) b.innerHTML = '<p class="small muted">Prognoza jest chwilowo niedostępna.</p>'; });
     $('#ride-fly').addEventListener('click', () => openFlyover(route.geometry, { title: r.title, color: bikeStyle(R.ctx.profile).color,
-      pois: (route.pois || []).map((p, i) => ({ id: p.id || 'p' + i, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon })) }));
+      pois: [...flyPhotos(shots), ...(route.pois || []).map((p, i) => ({ id: p.id || 'p' + i, name: p.name, lat: p.lat, lon: p.lon, icon: CATEGORIES[p.cat]?.icon }))] }));
     $('#ride-img').addEventListener('click', () => shareCard({ name: r.title, coords: route.geometry, distance: route.distance_m, duration: route.duration_s, winkle: route.winkle,
       sub: `${fmtDate(r.depart_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, ${r.meet_name}`.slice(0, 58), mascot: mascotSvg({ size: 220 }) }, { onSaved: () => toast('Obrazek zapisany') }).catch((e) => toast(errMsg(e), true)));
   }
@@ -267,7 +278,7 @@ function renderRide() {
   });
   $('#ride-delete')?.addEventListener('click', async () => {
     if (!(await confirmBox('Usunąć przejazd?', 'Zniknie razem z czatem. Tego nie da się cofnąć.', 'Usuń', true))) return;
-    try { await api.deleteRide(r.id); toast('Przejazd usunięty'); closeRide(); }
+    try { await forgetFiles({ ride: r.id }); await api.deleteRide(r.id); toast('Przejazd usunięty'); closeRide(); }
     catch (e) { toast(errMsg(e), true); }
   });
 

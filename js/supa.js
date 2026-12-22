@@ -119,6 +119,17 @@ export async function listRides() {
   if (error) throw error;
   return data;
 }
+export async function pastRides(uid) {
+  const before = new Date(Date.now() - 12 * 3600e3).toISOString();
+  const { data: mine, error: e0 } = await sb.from('ride_participants').select('ride_id').eq('user_id', uid);
+  if (e0) throw e0;
+  if (!mine.length) return [];
+  const { data, error } = await sb.from('rides')
+    .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name,avatar), route:routes(distance_m,duration_s,winkle,kind), ride_participants(user_id)')
+    .in('id', mine.map((r) => r.ride_id)).lt('depart_at', before).order('depart_at', { ascending: false }).limit(60);
+  if (error) throw error;
+  return data;
+}
 export async function getRide(id) {
   const { data, error } = await sb.from('rides')
     .select('*, organizer_profile:profiles!rides_organizer_fkey(display_name), route:routes(*), ride_participants(user_id, joined_at, confirmed_at, profile:profiles(display_name,bike,avatar,intercom,intercom_model,settings))')

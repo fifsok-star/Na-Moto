@@ -5,6 +5,7 @@ import { initAuthUi, passwordProblems } from './authui.js';
 import { avatarHtml, photoToAvatar } from './avatars.js';
 import { HELMET_TYPES, PATTERNS, VISORS, HELMET_COLORS, helmetSvg, parseHelmet, helmetCode, randomHelmet } from './helmets.js';
 import { initSos, openSos } from './sos.js';
+import { initMemories, forgetFiles } from './memories.js';
 import * as api from './supa.js';
 import { initPlanner, invalidate, showSavedRoute, editRideRoute } from './planner.js';
 import { initRides, loadRides, openRide, openInviteById, closeRide, askConfirm } from './rides.js';
@@ -224,6 +225,7 @@ function startApp() {
   initImporter(ctx);
   initGarage(ctx);
   initSos(ctx);
+  initMemories(ctx);
   // na telefonie bez instalacji: raz pokaż instrukcję
   try {
     const k = 'nm_install_shown_' + S.user.id;
@@ -311,8 +313,8 @@ async function loadRoutes() {
       const del = e.target.closest('[data-del]');
       if (del) {
         e.stopPropagation();
-        if (!(await confirmBox('Usunąć trasę?', 'Jeśli jest użyta we wspólnym przejeździe, przejazd też zniknie.', 'Usuń', true))) return;
-        try { await api.deleteRoute(del.dataset.del); loadRoutes(); } catch (err) { toast(errMsg(err), true); }
+        if (!(await confirmBox('Usunąć trasę?', 'Znikną też jej zdjęcia. Jeśli jest użyta we wspólnym przejeździe, przejazd też zniknie.', 'Usuń', true))) return;
+        try { await forgetFiles({ route: del.dataset.del }); await api.deleteRoute(del.dataset.del); loadRoutes(); } catch (err) { toast(errMsg(err), true); }
         return;
       }
       try {
