@@ -21,10 +21,12 @@ const joined = () => C.list.filter((c) => meIn(c)?.joined_at);
 const invites = () => C.list.filter((c) => meIn(c) && !meIn(c).joined_at);
 const unread = (c) => (C.last[c.id] || []).filter((m) => m.user_id !== uid() && m.created_at > (seen()[c.id] || meIn(c)?.joined_at || '')).length;
 /** Osoby z moich ekip (do zapraszania na przejazd) */
-export const crewIds = () => new Set(joined().flatMap((c) => c.members.filter((m) => m.joined_at && m.user_id !== uid()).map((m) => m.user_id)));
+export const crewIds = () => new Set(joined().flatMap((c) => c.members.map((m) => m.user_id)).filter((i) => i !== uid()));
 
-/** Moje ekipy z innymi osobami: [{ id, name, ids }] (do zaproszenia całej ekipy naraz) */
-export const myCrews = () => joined().map((c) => ({ id: c.id, name: c.name, ids: c.members.filter((m) => m.joined_at && m.user_id !== uid()).map((m) => m.user_id) })).filter((c) => c.ids.length);
+/** Moje ekipy z innymi osobami: [{ id, name, ids }] (do zaproszenia całej ekipy naraz, także osób, które jeszcze nie przyjęły zaproszenia do ekipy) */
+export const myCrews = () => joined().map((c) => ({ id: c.id, name: c.name, ids: c.members.map((m) => m.user_id).filter((i) => i !== uid()) })).filter((c) => c.ids.length);
+/** Czeka na pierwsze wczytanie ekip (np. po wejściu prosto z powiadomienia) */
+export async function crewReady() { for (let i = 0; i < 25 && !C.loaded; i++) await new Promise((r) => setTimeout(r, 150)); }
 export const hasCrew = () => joined().length > 0 && !C.noPlans;
 
 export function initCrew(ctx) {

@@ -16,7 +16,7 @@ import { mountMemories, flyPhotos, rideCovers, forgetFiles } from './memories.js
 import { rankLine } from './ranks.js';
 import { showRider } from './stickers.js';
 import { mountRidePois } from './ridepois.js';
-import { crewIds, myCrews } from './crew.js';
+import { crewIds, myCrews, crewReady } from './crew.js';
 import * as api from './supa.js';
 import { drawTrace, traceSvg, traceOf, legend, shareCard } from './trace.js';
 import { openImport } from './importer.js';
@@ -181,7 +181,7 @@ function renderRide() {
           <button type="button" data-v="link" class="private ${r.visibility === 'link' ? 'on' : ''}">${ic('lock')} Prywatny</button>
         </div>
         <p class="small muted" style="margin:0">${r.visibility === 'link' ? 'Widzą go tylko osoby z linkiem lub zaproszone.' : 'Widzą go wszyscy w aplikacji i mogą dołączyć.'}</p>` : ''}
-      ${member ? `<button class="btn primary" id="ride-invite">${ic('mail')} Zaproś znajomych</button>` : ''}
+      ${member ? `<button class="btn primary" id="ride-invite">${ic('mail')} Zaproś ekipę lub znajomych</button>` : ''}
       ${r.description ? `<p style="margin:0;white-space:pre-wrap">${esc(r.description)}</p>` : ''}
     </div>
     ${intercomCard(r, member, organizer)}
@@ -439,16 +439,20 @@ export async function openInvite(ride) {
     [users, invited] = await Promise.all([api.approvedUsers(), api.rideInvites(ride.id)]);
     members = (ride.ride_participants || []).map((p) => p.user_id);
   } catch { /* lista osób opcjonalna */ }
+  await crewReady();
   const crew = crewIds();
   const others = users.filter((u) => u.id !== uid && !members.includes(u.id)).sort((a, b) => crew.has(b.id) - crew.has(a.id));
   const free = new Set(others.filter((u) => !invited.includes(u.id)).map((u) => u.id));
-  const crews = myCrews().map((c) => ({ ...c, left: c.ids.filter((i) => free.has(i)) })).filter((c) => c.left.length);
+  const crews = myCrews().map((c) => ({ ...c, left: c.ids.filter((i) => free.has(i)) }));
   const picked = new Set();
   const res = await modal(`<h3>${ic('mail')} Zaproś na przejazd</h3>
     <p class="small muted" style="margin:-6px 0 10px">${ride.visibility === 'link'
       ? `${ic('lock')} Przejazd prywatny – zobaczą go tylko osoby z tym linkiem albo zaproszone niżej.`
       : `${ic('globe')} Przejazd publiczny – widzą go wszyscy w aplikacji. Link przyda się, żeby zaprosić kogoś spoza listy.`}</p>
-    ${crews.length ? `<div class="stack inv-crews">${crews.map((c) => `<button type="button" class="btn block primary" data-result="crew:${c.id}">${ic('users')} Zaproś całą ekipę${crews.length > 1 || myCrews().length > 1 ? ` „${esc(c.name)}”` : ''} (${c.left.length})</button>`).join('')}</div>` : ''}
+    <div class="stack inv-crews">${crews.map((c) => (c.left.length
+      ? `<button type="button" class="btn block primary" data-result="crew:${c.id}">${ic('users')} Zaproś całą ekipę${crews.length > 1 ? ` „${esc(c.name)}”` : ''} (${c.left.length})</button>`
+      : `<div class="inv-all">${ic('circle-check')} ${c.ids.every((i) => members.includes(i)) ? 'Cała ekipa już jedzie' : 'Cała ekipa jest już zaproszona'}${crews.length > 1 ? `: ${esc(c.name)}` : ''}</div>`)).join('')
+      || `<button type="button" class="btn block" data-result="mkcrew">${ic('users')} Dodaj znajomych do ekipy</button><p class="small muted" style="margin:0">Gdy będą w Twojej ekipie, zaprosisz ich tu wszystkich jednym kliknięciem.</p>`}</div>
     <label>Link do przejazdu<div class="row"><input id="inv-link" readonly value="${esc(link)}"><button type="button" class="btn sm" id="inv-copy">Kopiuj</button></div></label>
     <div class="row wrap" style="margin:10px 0 4px">
       <button type="button" class="btn sm primary" id="inv-share">${ic('share-2')} Udostępnij…</button>
@@ -478,6 +482,7 @@ export async function openInvite(ride) {
       }));
     },
   });
+  if (res === 'mkcrew') { R.ctx.goView('crew'); return; }
   if (res?.startsWith('crew:')) { picked.clear(); crews.find((c) => c.id === res.slice(5)).left.forEach((i) => picked.add(i)); }
   if (res && picked.size) {
     try { await api.inviteUsers(ride.id, [...picked], uid); toast(res === 'send' ? `Wysłano ${picked.size} ${picked.size === 1 ? 'zaproszenie' : picked.size < 5 ? 'zaproszenia' : 'zaproszeń'} 📨` : 'Cała ekipa dostała zaproszenie 📨'); }
