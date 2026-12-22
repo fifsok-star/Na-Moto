@@ -893,3 +893,8 @@ body:has(#ride:not([hidden]) #ride-chat:not([hidden])) #live-pill { bottom: calc
 .pulse { animation: pulse-btn 1.4s 4 var(--ease); }
 @keyframes pulse-btn { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 80%, 100% { box-shadow: 0 0 0 16px transparent; } }
 #toast { pointer-events: none; }
+
+/* mapa w przejeździe rusza się dopiero po stuknięciu */
+.map-guard { position: absolute; z-index: 800; left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 9px 16px; background: #0B0C0Fd9; color: #fff; font: 600 13px Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+#ride-map { transition: box-shadow .2s; } #ride-map.map-on { box-shadow: 0 0 0 3px var(--accent); }
+.map-on .map-guard { background: var(--accent); color: var(--on-accent); }

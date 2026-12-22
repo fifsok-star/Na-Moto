@@ -1,5 +1,6 @@
 // Mapa (Leaflet + darmowe podkłady OpenStreetMap)
 /* global L */
+import { ic } from './icons.js';
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from './config.js';
 
 export const LAYERS = {
@@ -59,3 +60,34 @@ export function drawRoute(layer, coords, { active = true, onClick } = {}) {
 function localStorageGet(k) { try { return localStorage.getItem('nm_' + k); } catch { return null; } }
 function localStorageSet(k, v) { try { localStorage.setItem('nm_' + k, v); } catch { /* brak */ } }
 export const store = { get: localStorageGet, set: localStorageSet };
+
+/**
+ * Mapa wewnątrz przewijanej strony: palec i kółko myszy przewijają stronę,
+ * a mapa rusza się dopiero po stuknięciu. Stuknięcie obok albo odjechanie od mapy znów ją blokuje.
+ * Dwa palce (przybliżanie) działają zawsze.
+ */
+export function guardMap(map) {
+  const box = map.getContainer();
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const tip = document.createElement('button');
+  tip.type = 'button'; tip.className = 'map-guard';
+  box.appendChild(tip);
+  L.DomEvent.disableClickPropagation(tip);
+  let on = null;
+  const set = (v) => {
+    if (on === v) return;
+    on = v;
+    if (touch) map.dragging[v ? 'enable' : 'disable']();
+    map.scrollWheelZoom[v ? 'enable' : 'disable']();
+    box.classList.toggle('map-on', v);
+    tip.innerHTML = v ? `${ic('check')} Gotowe` : `${ic('hand')} ${touch ? 'Stuknij, aby przesuwać mapę' : 'Kliknij, aby przybliżać kółkiem'}`;
+  };
+  set(false);
+  tip.addEventListener('click', () => set(!on));
+  box.addEventListener('click', (e) => { if (!tip.contains(e.target)) set(true); });
+  const outside = (e) => { if (on && !box.contains(e.target)) set(false); };
+  document.addEventListener('pointerdown', outside, true);
+  const seen = new IntersectionObserver(([x]) => { if (!x.isIntersecting) set(false); }, { threshold: 0.15 });
+  seen.observe(box);
+  map.on('unload', () => { document.removeEventListener('pointerdown', outside, true); seen.disconnect(); tip.remove(); });
+}

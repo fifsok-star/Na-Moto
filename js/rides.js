@@ -8,7 +8,7 @@ import { startNav } from './nav.js';
 import { shapingPoints } from './geo.js';
 import { meetScene, tickCountdowns, mascotSays, mascotSvg, bikeStyle } from './mascot.js';
 import { markChatSeen, refresh as refreshFeed } from './feed.js';
-import { createMap, drawRoute, pinIcon, poiIcon } from './map.js';
+import { createMap, guardMap, drawRoute, pinIcon, poiIcon } from './map.js';
 import { googleMapsUrl, mapyComUrl, googleNavTo, mapyNavTo, toGpx, shareOrDownloadGpx } from './export.js';
 import { CATEGORIES } from './pois.js';
 import { fmtKm, fmtTime } from './geo.js';
@@ -189,6 +189,7 @@ function renderRide() {
   R.offCrew?.(); R.offCrew = null;
   R.map?.remove();
   R.map = createMap($('#ride-map'));
+  guardMap(R.map);
   const layer = L.layerGroup().addTo(R.map);
   if (route) {
     const line = drawTrace(layer, route.geometry);
